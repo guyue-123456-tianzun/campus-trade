@@ -20,6 +20,9 @@ if [ ! -f "$INIT_FLAG" ] && [ ! -d "$MYSQL_DATA/mysql" ]; then
   mysqld --initialize-insecure --user=mysql --datadir="$MYSQL_DATA" >> "$LOG_DIR/mysql-init.log" 2>&1 || true
 fi
 
+# 容器被 docker stop 后再次 docker start 时，/var/run 下的旧 socket/pid 文件会阻止 mysqld 启动，先清理
+rm -f /var/run/mysqld/mysqld.sock /var/run/mysqld/mysqld.sock.lock /var/run/mysqld/mysqld.pid /var/run/redis_6379.pid /var/run/redis.pid
+
 log "启动 MySQL ..."
 mysqld --user=mysql --datadir="$MYSQL_DATA" --socket="$MYSQL_SOCK" --pid-file=/var/run/mysqld/mysqld.pid --default-time-zone=+08:00 >> "$LOG_DIR/mysql.log" 2>&1 &
 for i in $(seq 1 60); do
@@ -31,7 +34,7 @@ if ! mysqladmin --socket="$MYSQL_SOCK" ping >/dev/null 2>&1; then
 fi
 
 if [ ! -f "$INIT_FLAG" ]; then
-  log "导入 db/init.sql（17 表 + 演示数据 + 自检 SQL）..."
+  log "导入 db/init.sql（9 表 + 演示数据 + 自检 SQL）..."
   if ! mysql --socket="$MYSQL_SOCK" -uroot --default-character-set=utf8mb4 < /app/db/init.sql > "$LOG_DIR/init-sql.log" 2>&1; then
     log "ERROR: init.sql 导入失败"; tail -n 40 "$LOG_DIR/init-sql.log" 2>/dev/null || true; exit 1
   fi
@@ -64,8 +67,6 @@ export DB_PASSWORD="$APP_DB_PASSWORD"
 export REDIS_HOST=127.0.0.1
 export REDIS_PORT=6379
 export REDIS_PASSWORD=""
-export UPLOAD_DIR=/data/upload
-export MAIL_MOCK=true
 
 log "启动后端（Spring Boot）..."
 java -Duser.timezone=Asia/Shanghai -Xms256m -Xmx512m -jar /app/app.jar >> "$APP_LOG" 2>&1 &

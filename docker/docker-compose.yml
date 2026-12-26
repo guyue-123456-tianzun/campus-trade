@@ -61,8 +61,6 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
       JWT_SECRET: ${JWT_SECRET:-campus-trade-demo-secret-change-me-0123456789}
-      MAIL_MOCK: ${MAIL_MOCK:-true}
-      UPLOAD_DIR: /data/upload
     ports:
       - "8080:8080"
     volumes:

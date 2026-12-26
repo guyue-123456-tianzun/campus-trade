@@ -2,9 +2,8 @@
 # =====================================================================
 # reset-demo — 一键复位演示环境（spec D29 / §17.4）
 #   1. 重建数据库 campus_trade
-#   2. 重跑 db/init.sql（17 表 + 演示数据 + 自检 SQL）
+#   2. 重跑 db/init.sql（9 表 + 演示数据 + 自检 SQL）
 #   3. FLUSHDB 清空 Redis（榜单/验证码/限流/缓存/锁/黑名单/user:status）
-#   4. 恢复演示上传目录快照（docker/uploads-seed → docker/uploads）
 # 用法：bash scripts/reset-demo     （Git Bash / WSL / Linux，推荐）
 # 依赖：本机 mysql 客户端 或 已启动的 campus-trade-mysql 容器；
 #       本机 redis-cli 或 已启动的 campus-trade-redis 容器（都没有时会跳过 FLUSHDB 并告警）
@@ -72,26 +71,17 @@ run_redis() {
   fi
 }
 
-log "1/4 重建数据库 $DB_NAME ..."
+log "1/3 重建数据库 $DB_NAME ..."
 run_mysql -e "DROP DATABASE IF EXISTS \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
 
-log "2/4 执行 db/init.sql（17 表 + 演示数据 + 自检 SQL）..."
+log "2/3 执行 db/init.sql（9 表 + 演示数据 + 自检 SQL）..."
 run_mysql < "$INIT_SQL"
 
-log "3/4 FLUSHDB 清空 Redis（榜单/验证码/限流/缓存/锁/黑名单/user:status）..."
+log "3/3 FLUSHDB 清空 Redis（榜单/验证码/限流/缓存/锁/黑名单/user:status）..."
 if run_redis FLUSHDB; then
   log "Redis 已清空"
 else
   log "Redis 未清空（见上方告警）"
-fi
-
-log "4/4 恢复演示上传目录快照 ..."
-mkdir -p "$UPLOAD_DIR"
-if [ -d "$SEED_DIR" ]; then
-  cp -R "$SEED_DIR"/. "$UPLOAD_DIR"/
-  log "已从 docker/uploads-seed 恢复上传目录"
-else
-  log "未找到 docker/uploads-seed，跳过（已确保目录存在：$UPLOAD_DIR）"
 fi
 
 log "完成。演示账号密码统一 123456（admin / 2021001~2021005）；请核对上方自检 SQL 的 pass 列全为 1。"
