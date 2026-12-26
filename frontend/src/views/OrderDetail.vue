@@ -15,7 +15,7 @@
         <div class="head-row">
           <div>
             <div class="order-no">订单号：{{ order.orderNo }}</div>
-            <div class="meta">下单时间：{{ order.createdAt }} · 我是{{ order.viewerRole === 'BUYER' ? '买家' : '卖家' }}</div>
+            <div class="meta">我是{{ order.viewerRole === 'BUYER' ? '买家' : '卖家' }}</div>
           </div>
           <el-tag :type="orderStatusTagType(order.status)" size="large">{{ order.statusText }}</el-tag>
         </div>
@@ -23,17 +23,10 @@
         <el-divider />
 
         <div class="item-row" @click="goItem">
-          <el-image :src="order.itemCover || undefined" fit="cover" class="cover">
-            <template #error><div class="cover-fallback">无图</div></template>
-          </el-image>
           <div class="item-main">
             <div class="item-title">{{ order.itemTitle }}</div>
             <div class="amount">¥{{ order.amount }}</div>
           </div>
-        </div>
-
-        <div v-if="order.status === 10 && order.closeDeadline" class="countdown">
-          请在 <b>{{ order.closeDeadline }}</b> 前完成支付，超时订单将自动关闭并释放商品
         </div>
 
         <!-- 取货码：仅卖家在待交付时可见（由后端裁剪字段，D24） -->
@@ -61,14 +54,14 @@
 
         <!-- 操作区：按钮可见性只由后端 allowedActions 决定 -->
         <div class="actions">
-          <el-button v-if="can('PAY')" type="primary" :loading="acting" @click="act(payOrder, '支付成功，资金已托管')">立即支付 ¥{{ order.amount }}</el-button>
+          <el-button v-if="can('PAY')" type="primary" :loading="acting" @click="act(payOrder, '支付成功')">立即支付 ¥{{ order.amount }}</el-button>
           <el-button v-if="can('CANCEL')" :loading="acting" @click="act(cancelOrder, '订单已取消', '确定取消该订单吗？取消后商品释放回在售。')">取消订单</el-button>
           <el-button v-if="can('GENERATE_PICKUP_CODE')" type="primary" :loading="acting" @click="act(generatePickupCode, '取货码已生成')">
             {{ order.pickupCode ? '查看取货码' : '生成取货码' }}
           </el-button>
-          <el-button v-if="can('CONFIRM')" type="success" :loading="acting" @click="act(confirmOrder, '已确认收货，资金已结算给卖家', '确认已收到货并确认收货吗？确认后托管资金将结算给卖家。')">确认收货</el-button>
+          <el-button v-if="can('CONFIRM')" type="success" :loading="acting" @click="act(confirmOrder, '已确认收货', '确认已收到货并确认收货吗？')">确认收货</el-button>
           <el-button v-if="can('REQUEST_REFUND')" type="warning" plain @click="openRefundDialog">申请退款</el-button>
-          <el-button v-if="can('AGREE_REFUND')" type="success" :loading="acting" @click="act(agreeRefund, '已同意退款，资金原路退回', '确定同意退款吗？资金将原路退回买家。')">同意退款</el-button>
+          <el-button v-if="can('AGREE_REFUND')" type="success" :loading="acting" @click="act(agreeRefund, '已同意退款', '确定同意退款吗？')">同意退款</el-button>
           <el-button v-if="can('REJECT_REFUND')" type="danger" plain @click="openRejectDialog">拒绝并说明</el-button>
           <el-button v-if="can('CONTACT_SELLER')" :loading="contacting" @click="contactSeller">联系卖家</el-button>
           <el-button v-if="can('REVIEW')" type="primary" plain @click="openReviewDialog">评价{{ order.viewerRole === 'BUYER' ? '卖家' : '买家' }}</el-button>
@@ -85,32 +78,6 @@
         </template>
         <div class="refund-line"><span class="k">申请时订单状态</span><span>{{ order.refund.fromStatus === 20 ? '20 待交付（未交付）' : '30 待确认（已交付）' }}</span></div>
         <div class="refund-line"><span class="k">退款理由</span><span>{{ order.refund.reason }}</span></div>
-        <div v-if="order.refund.images && order.refund.images.length" class="refund-imgs">
-          <el-image v-for="(img, i) in order.refund.images" :key="i" :src="img" fit="cover" class="refund-img">
-            <template #error><div class="cover-fallback">图</div></template>
-          </el-image>
-        </div>
-        <div v-if="order.refund.rejectReason" class="refund-line"><span class="k">卖家拒绝理由</span><span>{{ order.refund.rejectReason }}</span></div>
-        <div v-if="order.refund.result" class="refund-line"><span class="k">处理结果</span><span>{{ order.refund.result }}</span></div>
-        <div class="refund-line"><span class="k">申请时间</span><span>{{ order.refund.createdAt }}</span></div>
-      </el-card>
-
-      <!-- 状态流转时间轴 -->
-      <el-card shadow="never" class="card">
-        <template #header>状态流转时间轴</template>
-        <el-timeline v-if="logs.length">
-          <el-timeline-item v-for="log in logs" :key="log.id" :timestamp="log.createdAt" placement="top">
-            <div class="log-line">
-              <el-tag v-if="log.fromStatus !== null && log.fromStatus !== log.toStatus" size="small" effect="plain">
-                {{ orderStatusText(log.fromStatus) }} → {{ orderStatusText(log.toStatus) }}
-              </el-tag>
-              <el-tag v-else size="small" effect="plain">{{ orderStatusText(log.toStatus) }}</el-tag>
-              <span class="log-remark">{{ log.remark }}</span>
-              <span class="log-role">{{ operatorRoleText(log.operatorRole) }}</span>
-            </div>
-          </el-timeline-item>
-        </el-timeline>
-        <el-empty v-else description="暂无记录" :image-size="60" />
       </el-card>
 
       <!-- 申请退款弹窗 -->
@@ -138,7 +105,6 @@
           title="拒绝后订单进入「仲裁中」，由管理员裁决：支持买家则退款；支持卖家则回到申请前的状态。"
           class="mb"
         />
-        <el-input v-model="rejectDialog.reason" type="textarea" :rows="3" maxlength="200" show-word-limit placeholder="拒绝理由（必填，买家可见）" />
         <template #footer>
           <el-button @click="rejectDialog.visible = false">取消</el-button>
           <el-button type="danger" :loading="acting" @click="submitReject">确认拒绝</el-button>
@@ -178,12 +144,11 @@ import {
   confirmOrder,
   generatePickupCode,
   getOrderDetail,
-  getOrderLogs,
   payOrder,
   rejectRefund,
   verifyPickupCode,
 } from '@/api/order'
-import { operatorRoleText, orderStatusTagType, orderStatusText, refundTagType } from '@/utils/format'
+import { orderStatusTagType, refundTagType } from '@/utils/format'
 import { openChatSession } from '@/api/chat'
 import { createReview } from '@/api/social'
 
@@ -196,10 +161,9 @@ const errorMsg = ref('')
 const acting = ref(false)
 const contacting = ref(false)
 const order = ref(null)
-const logs = ref([])
 const verifyCode = ref('')
 const refundDialog = reactive({ visible: false, reason: '' })
-const rejectDialog = reactive({ visible: false, reason: '' })
+const rejectDialog = reactive({ visible: false })
 const reviewTags = ['描述一致', '爽快', '守时', '书籍干净', '人很好', '性价比高', '发货快']
 const reviewDialog = reactive({ visible: false, score: 5, tags: [], content: '' })
 
@@ -211,9 +175,7 @@ async function load() {
   loading.value = true
   notFound.value = false
   try {
-    const [detail, logList] = await Promise.all([getOrderDetail(route.params.id), getOrderLogs(route.params.id)])
-    order.value = detail
-    logs.value = logList || []
+    order.value = await getOrderDetail(route.params.id)
   } catch (e) {
     notFound.value = true
     errorMsg.value = e?.message || '订单不存在或无权查看'
@@ -236,7 +198,7 @@ async function act(fn, okMsg, confirmText = '') {
     ElMessage.success(okMsg)
     await load()
   } catch {
-    // 拦截器已提示（40003 余额不足 / 40002 状态不允许 / 40004 取货码错误 / 40005 次数过多等）
+    // 拦截器已提示（40002 状态不允许 / 40004 取货码错误 / 40005 次数过多等）
   } finally {
     acting.value = false
   }
@@ -284,18 +246,13 @@ async function submitRefund() {
 }
 
 function openRejectDialog() {
-  rejectDialog.reason = ''
   rejectDialog.visible = true
 }
 
 async function submitReject() {
-  if (!rejectDialog.reason.trim()) {
-    ElMessage.warning('请填写拒绝理由')
-    return
-  }
   acting.value = true
   try {
-    await rejectRefund(order.value.id, { reason: rejectDialog.reason.trim() })
+    await rejectRefund(order.value.id)
     ElMessage.success('已拒绝退款，订单进入仲裁中')
     rejectDialog.visible = false
     await load()
@@ -385,25 +342,6 @@ onMounted(load)
   align-items: center;
   gap: 12px;
   cursor: pointer;
-}
-
-.cover {
-  width: 64px;
-  height: 64px;
-  border-radius: 8px;
-  flex-shrink: 0;
-  background: #f3f4f6;
-}
-
-.cover-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ca3af;
-  font-size: 12px;
-  background: #f3f4f6;
 }
 
 .item-title {
@@ -506,35 +444,6 @@ onMounted(load)
   color: #9ca3af;
   flex-shrink: 0;
   width: 110px;
-}
-
-.refund-imgs {
-  display: flex;
-  gap: 8px;
-  margin: 6px 0 6px 122px;
-}
-
-.refund-img {
-  width: 64px;
-  height: 64px;
-  border-radius: 6px;
-}
-
-.log-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.log-remark {
-  color: #374151;
-  font-size: 13px;
-}
-
-.log-role {
-  color: #9ca3af;
-  font-size: 12px;
 }
 
 .review-row {

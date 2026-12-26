@@ -55,7 +55,3 @@ export function itemStatusTagType(status) {
   return map[status] ?? 'info'
 }
 
-export function offShelfSourceText(source) {
-  const map = { 1: '卖家下架', 2: '平台强制下架', 3: '交付后退款' }
-  return source ? (map[source] ?? '') : ''
-}

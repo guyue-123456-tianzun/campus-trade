@@ -18,9 +18,6 @@
         <el-menu-item index="/admin/orders">
           <NavIcon name="orders" class="menu-icon" />订单管理
         </el-menu-item>
-        <el-menu-item index="/admin/reports">
-          <NavIcon name="reports" class="menu-icon" />举报处理
-        </el-menu-item>
       </el-menu>
       <div class="back">
         <el-button link type="primary" @click="router.push('/')">← 返回学生端</el-button>

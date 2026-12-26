@@ -11,23 +11,7 @@
         <el-button link type="primary" @click="router.back()">← 返回</el-button>
       </div>
       <el-row :gutter="24">
-        <el-col :xs="24" :md="11">
-          <el-card shadow="never" :body-style="{ padding: '0' }">
-            <el-carousel v-if="images.length > 1" height="360px" indicator-position="outside">
-              <el-carousel-item v-for="(img, i) in images" :key="i">
-                <el-image :src="img" fit="contain" class="main-img">
-                  <template #error><div class="img-fallback">图片未找到（演示占位）</div></template>
-                </el-image>
-              </el-carousel-item>
-            </el-carousel>
-            <el-image v-else-if="images.length === 1" :src="images[0]" fit="contain" class="main-img">
-              <template #error><div class="img-fallback">图片未找到（演示占位）</div></template>
-            </el-image>
-            <div v-else class="main-img img-fallback">暂无图片</div>
-          </el-card>
-        </el-col>
-
-        <el-col :xs="24" :md="13">
+        <el-col :span="24">
           <el-card shadow="never">
             <h1 class="title">{{ item.title }}</h1>
             <div class="price-row">
@@ -39,7 +23,6 @@
               <el-tag effect="plain" type="info">成色 {{ item.itemCondition }} 成新</el-tag>
               <el-tag v-if="item.categoryName" effect="plain" type="info">{{ item.categoryName }}</el-tag>
             </div>
-            <div class="stats">浏览 {{ item.viewCount }} · 收藏 {{ item.favCount }} · 发布于 {{ item.createdAt }}</div>
             <el-divider />
             <div class="actions">
               <el-button type="danger" plain :loading="favLoading" @click="toggleFavorite">
@@ -47,7 +30,6 @@
               </el-button>
               <el-button v-if="item.status === 1 && !isOwner" type="primary" :loading="buying" @click="handleBuy">立即购买</el-button>
               <el-button v-if="item.status === 1 && !isOwner" :loading="contacting" @click="handleContact">联系卖家</el-button>
-              <el-button v-if="!isOwner && [1, 2, 3].includes(item.status)" link type="danger" @click="openReport">举报商品</el-button>
               <el-button v-if="isOwner && (item.status === 1 || item.status === 5)" @click="router.push(`/items/${item.id}/edit`)">
                 编辑
               </el-button>
@@ -55,9 +37,41 @@
             </div>
           </el-card>
 
+          <!-- 当前进行中订单：卖家可在此直接生成 / 出示取货码 -->
+          <el-card v-if="activeOrder" shadow="never" class="order-card">
+            <template #header>
+              <div class="card-head">
+                <span>当前订单</span>
+                <el-tag :type="orderStatusTagType(activeOrder.status)" size="small">{{ activeOrder.statusText }}</el-tag>
+              </div>
+            </template>
+
+            <template v-if="activeOrder.status === 20 && activeOrder.viewerRole === 'SELLER'">
+              <div v-if="activeOrder.pickupCode" class="pickup-code-box">
+                <div class="label">取货码（仅你可见；见面交接时当面出示给买家核验）</div>
+                <div class="code">{{ activeOrder.pickupCode }}</div>
+              </div>
+              <div v-else class="pickup-actions">
+                <span class="order-hint">买家已付款，请生成 6 位取货码并在当面交付时出示给买家。</span>
+                <el-button type="primary" :loading="pickupLoading" @click="handleGeneratePickupCode">生成取货码</el-button>
+              </div>
+            </template>
+            <div v-else-if="activeOrder.status === 10" class="order-hint">买家已下单，等待买家付款；付款后即可生成取货码。</div>
+            <div v-else-if="activeOrder.status === 20" class="order-hint">
+              {{ activeOrder.pickupCodeReady ? '卖家已生成取货码，请到订单详情输入 6 位取货码完成交接。' : '等待卖家生成取货码，生成后请当面核验。' }}
+            </div>
+            <div v-else-if="activeOrder.status === 30" class="order-hint">买家已核验取货码，等待买家确认收货。</div>
+            <div v-else class="order-hint">订单状态：{{ activeOrder.statusText }}，可前往订单详情查看。</div>
+
+            <div class="order-foot">
+              <span class="order-no">订单号：{{ activeOrder.orderNo }}</span>
+              <el-button link type="primary" @click="router.push(`/orders/${activeOrder.id}`)">查看订单详情 →</el-button>
+            </div>
+          </el-card>
+
           <el-card shadow="never" class="seller-card">
             <div class="seller">
-              <el-avatar :size="44" :src="item.sellerAvatar || undefined">{{ (item.sellerNickname || '卖').slice(0, 1) }}</el-avatar>
+              <el-avatar :size="44">{{ (item.sellerNickname || '卖').slice(0, 1) }}</el-avatar>
               <div>
                 <div class="nick">
                   {{ item.sellerNickname || '卖家' }}
@@ -73,25 +87,6 @@
           </el-card>
         </el-col>
       </el-row>
-
-      <!-- 举报商品弹窗 -->
-      <el-dialog v-model="reportDialog.visible" title="举报商品" width="460px">
-        <el-form label-width="72px">
-          <el-form-item label="举报理由">
-            <el-select v-model="reportDialog.reason">
-              <el-option v-for="r in reportReasons" :key="r.value" :label="r.label" :value="r.value" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="补充说明">
-            <el-input v-model="reportDialog.detail" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="请描述具体问题（选填）" />
-          </el-form-item>
-        </el-form>
-        <el-alert type="info" :closable="false" show-icon title="同一商品累计 3 个不同用户举报将被自动下架并转管理员复核。" />
-        <template #footer>
-          <el-button @click="reportDialog.visible = false">取消</el-button>
-          <el-button type="primary" :loading="reporting" @click="submitReport">提交举报</el-button>
-        </template>
-      </el-dialog>
     </template>
   </div>
 </template>
@@ -102,8 +97,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { addFavorite, getItemDetail, removeFavorite } from '@/api/item'
 import { openChatSession } from '@/api/chat'
-import { createReport } from '@/api/social'
-import { createOrder } from '@/api/order'
+import { createOrder, generatePickupCode, getActiveOrderByItem } from '@/api/order'
+import { orderStatusTagType } from '@/utils/format'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
@@ -116,23 +111,9 @@ const errorMsg = ref('')
 const favLoading = ref(false)
 const buying = ref(false)
 const contacting = ref(false)
-const reporting = ref(false)
-const reportReasons = [
-  { value: 1, label: '虚假描述' },
-  { value: 2, label: '违禁品' },
-  { value: 3, label: '价格欺诈' },
-  { value: 4, label: '骚扰' },
-  { value: 5, label: '其他' },
-]
-const reportDialog = reactive({ visible: false, reason: 1, detail: '' })
+const pickupLoading = ref(false)
 const item = ref(null)
-
-const images = computed(() => {
-  if (!item.value) return []
-  const list = item.value.images || []
-  if (list.length > 0) return list
-  return item.value.coverUrl ? [item.value.coverUrl] : []
-})
+const activeOrder = ref(null)
 
 const isOwner = computed(() => !!item.value && userStore.userInfo?.id === item.value.sellerId)
 
@@ -141,11 +122,37 @@ async function load() {
   notFound.value = false
   try {
     item.value = await getItemDetail(route.params.id)
+    await loadActiveOrder()
   } catch (e) {
     notFound.value = true
     errorMsg.value = e?.message || '商品不存在或已下架'
   } finally {
     loading.value = false
+  }
+}
+
+async function loadActiveOrder() {
+  activeOrder.value = null
+  if (!userStore.isLoggedIn || !item.value) return
+  // 只有已锁定 / 已售出的商品才可能存在进行中订单
+  if (![2, 3].includes(item.value.status)) return
+  try {
+    activeOrder.value = await getActiveOrderByItem(item.value.id)
+  } catch {
+    activeOrder.value = null
+  }
+}
+
+async function handleGeneratePickupCode() {
+  if (!activeOrder.value) return
+  pickupLoading.value = true
+  try {
+    activeOrder.value = await generatePickupCode(activeOrder.value.id)
+    ElMessage.success('取货码已生成，请当面出示给买家核验')
+  } catch {
+    // 拦截器已提示
+  } finally {
+    pickupLoading.value = false
   }
 }
 
@@ -159,12 +166,10 @@ async function toggleFavorite() {
     if (item.value.favorited) {
       await removeFavorite(item.value.id)
       item.value.favorited = false
-      item.value.favCount = Math.max((item.value.favCount || 1) - 1, 0)
       ElMessage.success('已取消收藏')
     } else {
       await addFavorite(item.value.id)
       item.value.favorited = true
-      item.value.favCount = (item.value.favCount || 0) + 1
       ElMessage.success('已收藏')
     }
   } catch {
@@ -188,29 +193,6 @@ async function handleBuy() {
     // 拦截器已提示（30003 已被抢走 / 30004 不能买自己的 / 20004 未认证 / 40008 待付款过多）
   } finally {
     buying.value = false
-  }
-}
-
-function openReport() {
-  if (!userStore.isLoggedIn) {
-    router.push({ path: '/login', query: { redirect: route.fullPath } })
-    return
-  }
-  reportDialog.reason = 1
-  reportDialog.detail = ''
-  reportDialog.visible = true
-}
-
-async function submitReport() {
-  reporting.value = true
-  try {
-    await createReport({ targetType: 1, targetId: item.value.id, reason: reportDialog.reason, detail: reportDialog.detail })
-    ElMessage.success('举报已提交，管理员会尽快处理')
-    reportDialog.visible = false
-  } catch {
-    // 拦截器已提示（重复举报 / 自己的商品等）
-  } finally {
-    reporting.value = false
   }
 }
 
@@ -240,25 +222,6 @@ onMounted(load)
 
 .back {
   margin-bottom: 8px;
-}
-
-.main-img {
-  width: 100%;
-  height: 360px;
-  display: block;
-  background: #f9fafb;
-}
-
-.img-fallback {
-  width: 100%;
-  height: 100%;
-  min-height: 240px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ca3af;
-  background: linear-gradient(135deg, #eef2ff, #f8fafc);
-  font-size: 13px;
 }
 
 .title {
@@ -305,9 +268,68 @@ onMounted(load)
   flex-wrap: wrap;
 }
 
+.order-card,
 .seller-card,
 .desc-card {
   margin-top: 16px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.order-hint {
+  color: #64748b;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.pickup-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pickup-code-box {
+  padding: 16px 14px;
+  background: rgba(236, 253, 245, 0.9);
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.pickup-code-box .label {
+  color: #047857;
+  font-size: 13px;
+}
+
+.pickup-code-box .code {
+  margin-top: 6px;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: 10px;
+  color: #065f46;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.order-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.order-no {
+  color: #94a3b8;
+  font-size: 12px;
 }
 
 .seller {

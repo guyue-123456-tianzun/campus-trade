@@ -19,7 +19,7 @@
           :class="{ active: s.id === currentId }"
           @click="selectSession(s)"
         >
-          <el-avatar :size="40" :src="s.peerAvatar || undefined">{{ (s.peerNickname || '聊').slice(0, 1) }}</el-avatar>
+          <el-avatar :size="40" >{{ (s.peerNickname || '聊').slice(0, 1) }}</el-avatar>
           <div class="session-main">
             <div class="session-top">
               <span class="peer-name">{{ s.peerNickname || '用户' + s.peerId }}</span>
@@ -40,7 +40,7 @@
       <template v-if="currentSession">
         <div class="chat-head">
           <div class="head-left">
-            <el-avatar :size="32" :src="currentSession.peerAvatar || undefined">{{ (currentSession.peerNickname || '聊').slice(0, 1) }}</el-avatar>
+            <el-avatar :size="32" >{{ (currentSession.peerNickname || '聊').slice(0, 1) }}</el-avatar>
             <span class="head-name">{{ currentSession.peerNickname || '用户' }}</span>
             <el-link v-if="currentSession.itemId > 0" type="primary" class="head-item" @click="router.push(`/items/${currentSession.itemId}`)">
               来自商品：{{ currentSession.itemTitle || ('#' + currentSession.itemId) }}
@@ -61,15 +61,12 @@
             </div>
             <!-- 普通消息 / 商品卡片 -->
             <div v-else class="msg-row" :class="m.fromUserId === meId ? 'mine' : 'theirs'">
-              <el-avatar v-if="m.fromUserId !== meId" :size="32" :src="currentSession.peerAvatar || undefined" class="msg-avatar">
+              <el-avatar v-if="m.fromUserId !== meId" :size="32"  class="msg-avatar">
                 {{ (currentSession.peerNickname || '对').slice(0, 1) }}
               </el-avatar>
               <div class="msg-body">
                 <!-- 商品卡片（type=3） -->
                 <div v-if="m.type === 3" class="item-card-msg" @click="goItemCard(m)">
-                  <el-image :src="cardOf(m).cover || undefined" fit="cover" class="card-cover">
-                    <template #error><div class="card-cover-fallback">商品</div></template>
-                  </el-image>
                   <div class="card-info">
                     <div class="card-title">{{ cardOf(m).title || '商品' }}</div>
                     <div class="card-price">¥{{ cardOf(m).price || '0.00' }}</div>
@@ -431,7 +428,7 @@ async function handleSend() {
   sending.value = true
   try {
     const vo = await sendChatMessageHttp({ toUserId: peerId, itemId, content, clientMsgId })
-    applyAck({ clientMsgId, msgId: vo.id, time: vo.createdAt })
+    applyAck({ clientMsgId, msgId: vo.id, time: nowString() })
   } catch {
     markFailed(clientMsgId)
   } finally {
@@ -700,24 +697,6 @@ onBeforeUnmount(() => {
 
 .item-card-msg:hover {
   border-color: #93c5fd;
-}
-
-.card-cover {
-  width: 56px;
-  height: 56px;
-  border-radius: 6px;
-  flex-shrink: 0;
-  background: #f3f4f6;
-}
-
-.card-cover-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ca3af;
-  font-size: 11px;
 }
 
 .card-info {

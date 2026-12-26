@@ -1,16 +1,9 @@
 <template>
   <el-card class="item-card" shadow="hover" :body-style="{ padding: '0' }" @click="$emit('click')">
-    <div class="cover-wrap">
-      <el-image :src="item.coverUrl || undefined" fit="cover" class="cover" lazy>
-        <template #error>
-          <div class="cover-fallback">暂无图片</div>
-        </template>
-      </el-image>
+    <div class="body">
       <el-tag v-if="item.status !== undefined && item.status !== 1" class="status-tag" type="info" size="small">
         {{ item.statusText || statusText(item.status) }}
       </el-tag>
-    </div>
-    <div class="body">
       <div class="title">
         <highlight-text :text="item.title" :ranges="item.titleHighlights || []" />
       </div>
@@ -25,7 +18,6 @@
         <span>成色 {{ item.itemCondition }} 成新</span>
       </div>
       <div class="foot">
-        <span class="views">浏览 {{ item.viewCount }} · 收藏 {{ item.favCount }}</span>
         <div class="actions" @click.stop>
           <slot name="actions" />
         </div>
@@ -62,37 +54,12 @@ function statusText(status) {
   transition: transform 0.15s ease;
 }
 
-.cover-wrap {
-  position: relative;
-  height: 150px;
-  background: #f3f4f6;
-}
-
-.cover {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.cover-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ca3af;
-  font-size: 13px;
-  background: linear-gradient(135deg, #eef2ff, #f8fafc);
-}
-
 .status-tag {
-  position: absolute;
-  left: 8px;
-  top: 8px;
+  margin-bottom: 4px;
 }
 
 .body {
-  padding: 10px 12px 12px;
+  padding: 12px 14px;
 }
 
 .title {

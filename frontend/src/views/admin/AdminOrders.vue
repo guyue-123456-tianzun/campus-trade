@@ -7,7 +7,7 @@
         <el-select v-model="status" placeholder="全部状态" clearable class="w-140" @change="handleSearch">
           <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
         </el-select>
-        <el-input v-model.trim="keyword" placeholder="订单号 / 商品标题" clearable class="w-220" @keyup.enter="handleSearch" @clear="handleSearch" />
+        <el-input v-model.trim="keyword" placeholder="按订单号搜索" clearable class="w-220" @keyup.enter="handleSearch" @clear="handleSearch" />
         <el-button type="primary" @click="handleSearch">查询</el-button>
       </div>
 
@@ -30,7 +30,6 @@
             <el-tag :type="orderStatusTagType(row.status)" size="small">{{ row.statusText }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="下单时间" width="170" />
         <el-table-column label="操作" width="170" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="router.push(`/items/${row.itemId}`)">看商品</el-button>
@@ -59,7 +58,6 @@
         <el-empty v-if="!msgDialog.loading && msgDialog.messages.length === 0" description="该订单买卖双方暂无聊天记录" :image-size="70" />
         <div v-for="m in msgDialog.messages" :key="m.id" class="msg-line">
           <span class="msg-from">{{ senderName(m) }}</span>
-          <span class="msg-time">{{ m.createdAt }}</span>
           <div class="msg-content">{{ m.content }}</div>
         </div>
       </div>

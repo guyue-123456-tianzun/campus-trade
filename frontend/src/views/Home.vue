@@ -41,7 +41,6 @@
           <el-option label="最新发布" value="latest" />
           <el-option label="价格从低到高" value="price_asc" />
           <el-option label="价格从高到低" value="price_desc" />
-          <el-option label="最热门" value="hot" />
         </el-select>
         <el-button @click="resetFilters">重置</el-button>
       </div>

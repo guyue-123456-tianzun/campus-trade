@@ -58,12 +58,7 @@
         <div class="topbar-right">
         <el-dropdown v-if="userStore.isLoggedIn" trigger="click" placement="bottom-end" @command="onAccountCommand">
           <button type="button" class="account-btn" aria-label="账号设置">
-            <el-avatar
-              :size="30"
-              :src="avatarSrc"
-              class="account-avatar"
-              @error="avatarFailed = true"
-            >
+            <el-avatar :size="30" class="account-avatar">
               {{ avatarText }}
             </el-avatar>
             <span class="account-name">{{ nickname }}</span>
@@ -76,8 +71,6 @@
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="/me">个人中心</el-dropdown-item>
-              <el-dropdown-item command="/me/items">我的商品</el-dropdown-item>
-              <el-dropdown-item command="/wallet">钱包</el-dropdown-item>
               <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -106,56 +99,49 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const chatStore = useChatStore()
-const avatarFailed = ref(false)
 
 const currentPath = computed(() => route.path)
 
-// 顶栏两个独立入口：逛/买商品（首页）与发布商品（/items/new）
-const isBrowseActive = computed(() => currentPath.value === '/' || /^\/items\/\d+$/.test(currentPath.value))
-const isPublishActive = computed(() => currentPath.value === '/items/new')
+// 当前所处模式：发布/出售侧（发布商品、我出售的商品、编辑商品）或逛商品侧（其余所有页面）
+// 顶栏胶囊只看模式：逛商品模式下无论左侧栏选什么，逛商品始终高亮；发布商品模式下反之
+const isPublishActive = computed(
+  () => currentPath.value === '/items/new' || currentPath.value === '/me/items' || /^\/items\/\d+\/edit$/.test(currentPath.value)
+)
+const isBrowseActive = computed(() => !isPublishActive.value)
 
-// 左侧栏按入口分为两个独立单元：
-//  - 发布商品页（/items/new）：只显示「发布中心」单元（发布商品 + 我的商品），不混入逛商品的功能
-//  - 逛商品及其他页面：显示「逛商品」单元（首页 / 我的商品 / 收藏 / 订单 / 消息 / 个人中心 / 钱包）
+// 左侧栏按模式分为两个独立单元：
+//  - 发布/出售单元：发布商品 + 我出售的商品（/me/items）
+//  - 逛商品/购买单元：商品集市 + 我购买的商品（/orders?role=bought）+ 收藏 + 消息 + 个人中心
 const navItems = computed(() => {
   if (isPublishActive.value) {
     return [
       { heading: '发布中心' },
       { path: '/items/new', label: '发布商品', icon: 'plus' },
-      { path: '/me/items', label: '我的商品', icon: 'items' }
+      { path: '/me/items', label: '我出售的商品', icon: 'items' }
     ]
   }
   return [
-    { path: '/', label: '首页', icon: 'home' },
-    { path: '/me/items', label: '我的商品', icon: 'items' },
+    { path: '/', label: '商品集市', icon: 'home' },
+    { path: '/orders?role=bought', label: '我购买的商品', icon: 'orders' },
     { path: '/favorites', label: '收藏', icon: 'favorite' },
-    { path: '/orders', label: '订单', icon: 'orders' },
     { path: '/chat', label: '消息', icon: 'chat' },
-    { path: '/me', label: '个人中心', icon: 'user' },
-    { path: '/wallet', label: '钱包', icon: 'wallet' }
+    { path: '/me', label: '个人中心', icon: 'user' }
   ]
 })
 
 const nickname = computed(() => userStore.userInfo?.nickname || userStore.userInfo?.studentNo || '同学')
-const avatarSrc = computed(() => (avatarFailed.value ? undefined : userStore.userInfo?.avatar || undefined))
 const avatarText = computed(() => nickname.value.slice(0, 1))
-
-watch(
-  () => userStore.userInfo?.avatar,
-  () => {
-    avatarFailed.value = false
-  }
-)
 
 function isActive(item) {
   const p = currentPath.value
   if (item.path === '/') return p === '/' || /^\/items\/\d+$/.test(p)
+  if (item.path.startsWith('/orders')) return p === '/orders'
   if (item.path === '/me') return p === '/me'
   return p === item.path || p.startsWith(item.path + '/')
 }
 
 function go(path) {
-  if (router.currentRoute.value.path !== path) router.push(path)
+  if (router.currentRoute.value.fullPath !== path) router.push(path)
 }
 
 function onAccountCommand(cmd) {

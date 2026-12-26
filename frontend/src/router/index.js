@@ -61,12 +61,6 @@ const routes = [
         component: () => import('@/views/Profile.vue'),
         meta: { title: '个人中心', requiresAuth: true },
       },
-      {
-        path: 'wallet',
-        name: 'wallet',
-        component: () => import('@/views/Wallet.vue'),
-        meta: { title: '我的钱包', requiresAuth: true },
-      },
     ],
   },
   {
@@ -110,12 +104,6 @@ const routes = [
         component: () => import('@/views/admin/AdminOrders.vue'),
         meta: { title: '订单管理' },
       },
-      {
-        path: 'reports',
-        name: 'admin-reports',
-        component: () => import('@/views/admin/AdminReports.vue'),
-        meta: { title: '举报处理' },
-      },
     ],
   },
   {
@@ -133,9 +121,14 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const userStore = useUserStore()
-  const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
-  if (requiresAuth && !userStore.isLoggedIn) {
-    return { path: '/login', query: { redirect: to.fullPath } }
+  if (to.path === '/login') {
+    // 已登录用户访问登录页时直接回到系统
+    return userStore.isLoggedIn ? { path: '/' } : true
+  }
+  if (!userStore.isLoggedIn) {
+    // 进入系统优先进入登录界面
+    const redirect = to.fullPath && to.fullPath !== '/' ? to.fullPath : undefined
+    return { path: '/login', query: redirect ? { redirect } : {} }
   }
   const roleMeta = to.matched.find((record) => record.meta.role !== undefined)?.meta.role
   if (roleMeta !== undefined && userStore.role !== roleMeta) {

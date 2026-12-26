@@ -16,9 +16,6 @@
         <el-table-column label="商品" min-width="240">
           <template #default="{ row }">
             <div class="cell-item" @click="router.push(`/items/${row.id}`)">
-              <el-image :src="row.coverUrl || undefined" fit="cover" class="cover">
-                <template #error><div class="cover-fallback">无图</div></template>
-              </el-image>
               <div class="cell-title">{{ row.title }}</div>
             </div>
           </template>
@@ -32,8 +29,6 @@
             <el-tag :type="itemStatusTagType(row.status)" size="small">{{ row.statusText }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="auditRemark" label="审核意见 / 备注" min-width="180" />
-        <el-table-column prop="createdAt" label="发布时间" width="170" />
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <template v-if="row.status === 0">
@@ -59,14 +54,7 @@
 
     <el-dialog v-model="auditDialog.visible" :title="auditDialog.approved ? '审核通过' : '审核驳回'" width="460px">
       <p class="dialog-item">商品：{{ auditDialog.title }}</p>
-      <el-input
-        v-model="auditDialog.remark"
-        type="textarea"
-        :rows="3"
-        maxlength="200"
-        show-word-limit
-        :placeholder="auditDialog.approved ? '通过意见（选填）' : '驳回原因（必填，卖家可见）'"
-      />
+      <p class="dialog-item">{{ auditDialog.approved ? '确认通过该商品的审核吗？' : '确认驳回该商品吗？' }}</p>
       <template #footer>
         <el-button @click="auditDialog.visible = false">取消</el-button>
         <el-button type="primary" :loading="submitting" @click="submitAudit">确认</el-button>
@@ -75,14 +63,7 @@
 
     <el-dialog v-model="offDialog.visible" title="强制下架" width="460px">
       <p class="dialog-item">商品：{{ offDialog.title }}</p>
-      <el-input
-        v-model="offDialog.remark"
-        type="textarea"
-        :rows="3"
-        maxlength="200"
-        show-word-limit
-        placeholder="处理说明（选填，将写入审核备注）"
-      />
+      <p class="dialog-item">确认强制下架该商品吗？</p>
       <template #footer>
         <el-button @click="offDialog.visible = false">取消</el-button>
         <el-button type="danger" :loading="submitting" @click="submitOffShelf">确认下架</el-button>
@@ -119,8 +100,8 @@ const size = 10
 const loading = ref(false)
 const submitting = ref(false)
 
-const auditDialog = reactive({ visible: false, id: null, title: '', approved: true, remark: '' })
-const offDialog = reactive({ visible: false, id: null, title: '', remark: '' })
+const auditDialog = reactive({ visible: false, id: null, title: '', approved: true })
+const offDialog = reactive({ visible: false, id: null, title: '' })
 
 async function load() {
   loading.value = true
@@ -146,17 +127,13 @@ function handleSearch() {
 }
 
 function openAudit(row, approved) {
-  Object.assign(auditDialog, { visible: true, id: row.id, title: row.title, approved, remark: '' })
+  Object.assign(auditDialog, { visible: true, id: row.id, title: row.title, approved })
 }
 
 async function submitAudit() {
-  if (!auditDialog.approved && !auditDialog.remark.trim()) {
-    ElMessage.warning('驳回必须填写审核意见')
-    return
-  }
   submitting.value = true
   try {
-    await adminAuditItem(auditDialog.id, { approved: auditDialog.approved, remark: auditDialog.remark })
+    await adminAuditItem(auditDialog.id, { approved: auditDialog.approved })
     ElMessage.success(auditDialog.approved ? '已通过审核' : '已驳回')
     auditDialog.visible = false
     load()
@@ -168,13 +145,13 @@ async function submitAudit() {
 }
 
 function openOffShelf(row) {
-  Object.assign(offDialog, { visible: true, id: row.id, title: row.title, remark: '' })
+  Object.assign(offDialog, { visible: true, id: row.id, title: row.title })
 }
 
 async function submitOffShelf() {
   submitting.value = true
   try {
-    await adminOffShelfItem(offDialog.id, { remark: offDialog.remark })
+    await adminOffShelfItem(offDialog.id)
     ElMessage.success('已强制下架')
     offDialog.visible = false
     load()
@@ -209,24 +186,6 @@ onMounted(load)
   align-items: center;
   gap: 10px;
   cursor: pointer;
-}
-
-.cover {
-  width: 48px;
-  height: 48px;
-  border-radius: 6px;
-  flex-shrink: 0;
-  background: #f3f4f6;
-}
-
-.cover-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ca3af;
-  font-size: 11px;
 }
 
 .cell-title {

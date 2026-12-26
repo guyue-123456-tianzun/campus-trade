@@ -18,10 +18,10 @@
         <el-table-column label="用户" min-width="170">
           <template #default="{ row }">
             <div class="user-cell">
-              <el-avatar :size="32" :src="row.avatar || undefined">{{ (row.nickname || '用').slice(0, 1) }}</el-avatar>
+              <el-avatar :size="32">{{ (row.nickname || '用').slice(0, 1) }}</el-avatar>
               <div>
                 <div class="name">{{ row.nickname }} <el-tag v-if="row.role === 1" type="danger" size="small" effect="plain">管理员</el-tag></div>
-                <div class="sub">{{ row.studentNo }} · {{ row.campus || '-' }} · {{ row.college || '-' }}</div>
+                <div class="sub">{{ row.studentNo }}</div>
               </div>
             </div>
           </template>
@@ -36,8 +36,6 @@
             <el-tag :type="userStatusTag(row.status)" size="small">{{ userStatusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="email" label="邮箱" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="lastLoginAt" label="最近登录" width="170" />
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <template v-if="row.role !== 1">

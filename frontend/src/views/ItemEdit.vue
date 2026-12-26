@@ -6,7 +6,7 @@
       type="info"
       :closable="false"
       show-icon
-      title="发布后需管理员审核通过才会出现在列表（审核开启时）。发布后可在左侧「我的商品」查看审核状态、驳回原因、浏览与收藏数。图片支持 jpg/png/webp，最多 9 张、每张 ≤ 5MB。"
+      title="发布后需管理员审核通过才会出现在列表（审核开启时）。发布后可在左侧「我的商品」查看审核状态、驳回原因、浏览与收藏数。"
       class="mb"
     />
 
@@ -60,30 +60,6 @@
           />
         </el-form-item>
 
-        <el-form-item label="图片">
-          <div class="images">
-            <div v-for="(img, i) in form.images" :key="img + i" class="img-item">
-              <el-image :src="img" fit="cover" class="thumb">
-                <template #error><div class="thumb-fallback">图</div></template>
-              </el-image>
-              <el-button class="img-del" circle size="small" type="danger" @click="form.images.splice(i, 1)">×</el-button>
-            </div>
-            <el-upload
-              v-if="form.images.length < 9"
-              :show-file-list="false"
-              accept=".jpg,.jpeg,.png,.webp"
-              :http-request="handleUpload"
-              :disabled="uploading"
-            >
-              <div class="upload-box">
-                {{ uploading ? '上传中…' : '+ 上传图片' }}
-                <br />
-                <span>{{ form.images.length }}/9</span>
-              </div>
-            </el-upload>
-          </div>
-          <div class="hint">最多 9 张，首张作为封面；每张 ≤ 5MB</div>
-        </el-form-item>
 
         <el-form-item>
           <el-button type="primary" :loading="saving" @click="submit">{{ isEdit ? '保存修改' : '发布商品' }}</el-button>
@@ -99,7 +75,6 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { createItem, getCategories, getItemDetail, updateItem } from '@/api/item'
-import { uploadImage } from '@/api/user'
 
 const route = useRoute()
 const router = useRouter()
@@ -107,7 +82,6 @@ const router = useRouter()
 const isEdit = computed(() => !!route.params.id)
 const categories = ref([])
 const formRef = ref()
-const uploading = ref(false)
 const saving = ref(false)
 
 const form = reactive({
@@ -117,34 +91,12 @@ const form = reactive({
   price: 10,
   originalPrice: null,
   itemCondition: 9,
-  images: [],
 })
 
 const rules = {
   categoryId: [{ required: true, message: '请选择分类', trigger: 'change' }],
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
   price: [{ required: true, message: '请输入售价', trigger: 'blur' }],
-}
-
-async function handleUpload(options) {
-  const file = options.file
-  if (file.size > 5 * 1024 * 1024) {
-    ElMessage.error('图片大小不能超过 5MB')
-    return
-  }
-  if (form.images.length >= 9) {
-    ElMessage.warning('最多上传 9 张图片')
-    return
-  }
-  uploading.value = true
-  try {
-    const { url } = await uploadImage(file)
-    form.images.push(url)
-  } catch {
-    // 拦截器已提示
-  } finally {
-    uploading.value = false
-  }
 }
 
 async function submit() {
@@ -158,7 +110,6 @@ async function submit() {
       price: form.price,
       originalPrice: form.originalPrice ? form.originalPrice : null,
       itemCondition: form.itemCondition,
-      images: form.images,
     }
     if (isEdit.value) {
       await updateItem(route.params.id, payload)
@@ -191,7 +142,6 @@ onMounted(async () => {
         price: Number(d.price),
         originalPrice: d.originalPrice ? Number(d.originalPrice) : null,
         itemCondition: d.itemCondition,
-        images: [...(d.images || [])],
       })
     } catch {
       router.replace('/me/items')

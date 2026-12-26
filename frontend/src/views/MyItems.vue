@@ -14,9 +14,6 @@
         <el-table-column label="商品" min-width="260">
           <template #default="{ row }">
             <div class="cell-item" @click="router.push(`/items/${row.id}`)">
-              <el-image :src="row.coverUrl || undefined" fit="cover" class="cover">
-                <template #error><div class="cover-fallback">无图</div></template>
-              </el-image>
               <div class="cell-title">{{ row.title }}</div>
             </div>
           </template>
@@ -29,31 +26,13 @@
             <el-tag :type="itemStatusTagType(row.status)" size="small">{{ row.statusText }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="浏览 / 收藏" width="110">
-          <template #default="{ row }">
-            <span class="stats">{{ row.viewCount ?? 0 }} / {{ row.favCount ?? 0 }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="备注" min-width="200">
-          <template #default="{ row }">
-            <span v-if="row.status === 5" class="remark danger">驳回原因：{{ row.auditRemark || '-' }}</span>
-            <span v-else-if="row.offShelfSource" class="remark">下架来源：{{ row.offShelfSourceText }}</span>
-            <span v-else class="remark muted">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="updatedAt" label="更新时间" width="170" />
         <el-table-column label="操作" width="230" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === 1 || row.status === 5" link type="primary" @click="router.push(`/items/${row.id}/edit`)">
               {{ row.status === 5 ? '修改并重提' : '编辑' }}
             </el-button>
             <el-button v-if="row.status === 1" link type="warning" @click="handleOffShelf(row)">下架</el-button>
-            <el-button
-              v-if="row.status === 4 && [1, 3].includes(row.offShelfSource)"
-              link
-              type="success"
-              @click="handleRelist(row)"
-            >重新上架</el-button>
+            <el-button v-if="row.status === 4" link type="success" @click="handleRelist(row)">重新上架</el-button>
             <el-button v-if="[0, 1, 4, 5].includes(row.status)" link type="danger" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -164,24 +143,6 @@ onMounted(load)
   align-items: center;
   gap: 10px;
   cursor: pointer;
-}
-
-.cover {
-  width: 48px;
-  height: 48px;
-  border-radius: 6px;
-  flex-shrink: 0;
-  background: #f3f4f6;
-}
-
-.cover-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ca3af;
-  font-size: 11px;
 }
 
 .cell-title {

@@ -19,9 +19,6 @@
         <el-table-column label="商品" min-width="260">
           <template #default="{ row }">
             <div class="cell-item" @click="router.push(`/orders/${row.id}`)">
-              <el-image :src="row.itemCover || undefined" fit="cover" class="cover">
-                <template #error><div class="cover-fallback">无图</div></template>
-              </el-image>
               <div>
                 <div class="cell-title">{{ row.itemTitle }}</div>
                 <div class="cell-sub">订单号 {{ row.orderNo }}</div>
@@ -40,7 +37,6 @@
         <el-table-column :label="role === 'bought' ? '卖家' : '买家'" width="100">
           <template #default="{ row }">{{ row.counterpartyNickname || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="下单时间" width="170" />
         <el-table-column label="操作" width="100">
           <template #default="{ row }">
             <el-button link type="primary" @click="router.push(`/orders/${row.id}`)">查看详情</el-button>
@@ -63,11 +59,12 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { getBoughtOrders, getSoldOrders } from '@/api/order'
 import { orderStatusTagType } from '@/utils/format'
 
+const route = useRoute()
 const router = useRouter()
 
 const statusOptions = [
@@ -81,7 +78,7 @@ const statusOptions = [
   { value: 90, label: '已取消' },
 ]
 
-const role = ref('bought')
+const role = ref(route.query.role === 'sold' ? 'sold' : 'bought')
 const status = ref(null)
 const list = ref([])
 const total = ref(0)
@@ -114,8 +111,20 @@ function handleSearch() {
 
 function onRoleChange() {
   status.value = null
+  router.replace({ path: '/orders', query: { role: role.value } })
   handleSearch()
 }
+
+watch(
+  () => route.query.role,
+  (q) => {
+    const next = q === 'sold' ? 'sold' : 'bought'
+    if (next === role.value) return
+    role.value = next
+    status.value = null
+    handleSearch()
+  }
+)
 
 onMounted(load)
 </script>
@@ -146,24 +155,6 @@ onMounted(load)
   align-items: center;
   gap: 10px;
   cursor: pointer;
-}
-
-.cover {
-  width: 48px;
-  height: 48px;
-  border-radius: 6px;
-  flex-shrink: 0;
-  background: #f3f4f6;
-}
-
-.cover-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ca3af;
-  font-size: 11px;
 }
 
 .cell-title {

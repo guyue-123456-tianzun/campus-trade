@@ -34,10 +34,6 @@
             <el-tag size="small" :type="refundTagType(row.status)">{{ row.statusText }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="处理信息" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.result || row.rejectReason || '—' }}</template>
-        </el-table-column>
-        <el-table-column prop="createdAt" label="申请时间" width="170" />
         <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ row }">
             <template v-if="row.status === 2 && row.orderStatus === 70">
@@ -69,12 +65,11 @@
         show-icon
         class="mb"
         :title="dialog.supportBuyer
-          ? '支持买家：订单 70→80，托管资金原路退回买家；来源 20 时商品回在售，来源 30 时商品置已下架（source=3）。'
+          ? '支持买家：订单 70→80（已退款）；来源 20 时商品回在售，来源 30 时商品置已下架。'
           : (dialog.fromStatus === 30
-            ? '支持卖家：订单 70→30，并重置自动确认计时（deliver_time=裁决时间）；商品保持已售出。'
-            : '支持卖家：订单 70→20（未交付，deliver_time 保持为空）；商品保持已锁定。')"
+            ? '支持卖家：订单 70→30（回到待确认）；商品保持已售出。'
+            : '支持卖家：订单 70→20（回到待交付）；商品保持已锁定。')"
       />
-      <el-input v-model="dialog.remark" type="textarea" :rows="3" maxlength="200" show-word-limit placeholder="裁决说明（选填）" />
       <template #footer>
         <el-button @click="dialog.visible = false">取消</el-button>
         <el-button type="primary" :loading="submitting" @click="submitArbitrate">确认裁决</el-button>
@@ -97,7 +92,7 @@ const size = 10
 const loading = ref(false)
 const submitting = ref(false)
 
-const dialog = reactive({ visible: false, id: null, itemTitle: '', amount: '', fromStatus: null, supportBuyer: true, remark: '' })
+const dialog = reactive({ visible: false, id: null, itemTitle: '', amount: '', fromStatus: null, supportBuyer: true })
 
 async function load() {
   loading.value = true
@@ -129,14 +124,13 @@ function openArbitrate(row, supportBuyer) {
     amount: row.amount,
     fromStatus: row.fromStatus,
     supportBuyer,
-    remark: '',
   })
 }
 
 async function submitArbitrate() {
   submitting.value = true
   try {
-    await adminArbitrateRefund(dialog.id, { supportBuyer: dialog.supportBuyer, remark: dialog.remark })
+    await adminArbitrateRefund(dialog.id, { supportBuyer: dialog.supportBuyer })
     ElMessage.success('裁决已生效')
     dialog.visible = false
     load()
