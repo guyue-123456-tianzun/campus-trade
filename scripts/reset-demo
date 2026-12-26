@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# =====================================================================
+# reset-demo — 一键复位演示环境（spec D29 / §17.4）
+#   1. 重建数据库 campus_trade
+#   2. 重跑 db/init.sql（17 表 + 演示数据 + 自检 SQL）
+#   3. FLUSHDB 清空 Redis（榜单/验证码/限流/缓存/锁/黑名单/user:status）
+#   4. 恢复演示上传目录快照（docker/uploads-seed → docker/uploads）
+# 用法：bash scripts/reset-demo     （Git Bash / WSL / Linux，推荐）
+# 依赖：本机 mysql 客户端 或 已启动的 campus-trade-mysql 容器；
+#       本机 redis-cli 或 已启动的 campus-trade-redis 容器（都没有时会跳过 FLUSHDB 并告警）
+# =====================================================================
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+# 安全读取 .env 中的单个键（不 source，避免 DB_URL 里的 & 被 shell 解释）
+envval() {
+  local key="$1"
+  [ -f .env ] || return 0
+  sed -n "s/^${key}=//p" .env | tail -1 | tr -d '\r' | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+}
+
+DB_NAME="${DB_NAME:-$(envval DB_NAME)}"
+DB_NAME="${DB_NAME:-campus_trade}"
+DB_HOST="${DB_HOST:-127.0.0.1}"
+DB_PORT="${DB_PORT:-3306}"
+DB_USERNAME="${DB_USERNAME:-$(envval DB_USERNAME)}"
+DB_USERNAME="${DB_USERNAME:-root}"
+DB_PASSWORD="${DB_PASSWORD:-$(envval DB_PASSWORD)}"
+DB_PASSWORD="${DB_PASSWORD:-123456}"
+MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-$(envval MYSQL_ROOT_PASSWORD)}"
+MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-123456}"
+REDIS_HOST="${REDIS_HOST:-$(envval REDIS_HOST)}"
+REDIS_HOST="${REDIS_HOST:-127.0.0.1}"
+REDIS_PORT="${REDIS_PORT:-$(envval REDIS_PORT)}"
+REDIS_PORT="${REDIS_PORT:-6379}"
+REDIS_PASSWORD="${REDIS_PASSWORD:-$(envval REDIS_PASSWORD)}"
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-campus-trade-mysql}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-campus-trade-redis}"
+INIT_SQL="$ROOT/db/init.sql"
+UPLOAD_DIR="${UPLOAD_DIR:-$ROOT/docker/uploads}"
+SEED_DIR="$ROOT/docker/uploads-seed"
+
+log() { printf '[reset-demo] %s\n' "$*"; }
+
+container_running() {
+  command -v docker >/dev/null 2>&1 || return 1
+  docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$1"
+}
+
+run_mysql() {
+  if container_running "$MYSQL_CONTAINER"; then
+    docker exec -i "$MYSQL_CONTAINER" mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD" "$@"
+  else
+    MYSQL_PWD="$DB_PASSWORD" mysql --default-character-set=utf8mb4 -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" "$@"
+  fi
+}
+
+run_redis() {
+  if container_running "$REDIS_CONTAINER"; then
+    docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASSWORD" "$@" >/dev/null
+  elif command -v redis-cli >/dev/null 2>&1; then
+    if [ -n "$REDIS_PASSWORD" ]; then
+      REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" "$@" >/dev/null
+    else
+      redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" "$@" >/dev/null
+    fi
+  else
+    log "WARN: 未找到 Docker 容器 $REDIS_CONTAINER 或 redis-cli，跳过 FLUSHDB"
+    return 1
+  fi
+}
+
+log "1/4 重建数据库 $DB_NAME ..."
+run_mysql -e "DROP DATABASE IF EXISTS \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+
+log "2/4 执行 db/init.sql（17 表 + 演示数据 + 自检 SQL）..."
+run_mysql < "$INIT_SQL"
+
+log "3/4 FLUSHDB 清空 Redis（榜单/验证码/限流/缓存/锁/黑名单/user:status）..."
+if run_redis FLUSHDB; then
+  log "Redis 已清空"
+else
+  log "Redis 未清空（见上方告警）"
+fi
+
+log "4/4 恢复演示上传目录快照 ..."
+mkdir -p "$UPLOAD_DIR"
+if [ -d "$SEED_DIR" ]; then
+  cp -R "$SEED_DIR"/. "$UPLOAD_DIR"/
+  log "已从 docker/uploads-seed 恢复上传目录"
+else
+  log "未找到 docker/uploads-seed，跳过（已确保目录存在：$UPLOAD_DIR）"
+fi
+
+log "完成。演示账号密码统一 123456（admin / 2021001~2021005）；请核对上方自检 SQL 的 pass 列全为 1。"
