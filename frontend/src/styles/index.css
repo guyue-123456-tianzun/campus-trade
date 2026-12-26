@@ -1,0 +1,95 @@
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #eef2f7;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  position: relative;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: transparent;
+  color: #1f2937;
+}
+
+/* 全站背景：固定视口的校园背景图 + 轻度虚化（保留照片轮廓与建筑细节）；放大一点避免模糊后边缘漏白 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -10px;
+  background: url('/campus-bg.jpg') center center / cover no-repeat;
+  filter: blur(2.2px) saturate(1.1) brightness(1.03);
+  transform: scale(1.025);
+  z-index: -2;
+  pointer-events: none;
+}
+
+/* 很薄的浅色渐变蒙层：上部更透（露出天空与建筑），下部略实（承托卡片） */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(241, 246, 252, 0.12) 0%, rgba(236, 242, 249, 0.3) 55%, rgba(232, 239, 248, 0.42) 100%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ===================== 磨砂玻璃效果（Element Plus 表面） ===================== */
+
+/* 所有卡片：半透明白 + 背景模糊（磨砂） */
+.el-card {
+  --el-card-bg-color: rgba(255, 255, 255, 0.64);
+  background-color: rgba(255, 255, 255, 0.64) !important;
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  border-color: rgba(255, 255, 255, 0.62) !important;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.09) !important;
+}
+
+/* 表格：在磨砂卡片内保持透明，让卡片的半透明与模糊透出来 */
+.el-table {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(248, 250, 252, 0.5);
+  --el-table-row-hover-bg-color: rgba(255, 255, 255, 0.45);
+  --el-table-border-color: rgba(148, 163, 184, 0.26);
+  background-color: transparent;
+}
+
+.el-table__header-wrapper,
+.el-table__body-wrapper {
+  background-color: transparent;
+}
+
+/* 输入框略微透出背景，但保留足够对比度 */
+.el-input__wrapper,
+.el-textarea__inner {
+  background-color: rgba(255, 255, 255, 0.82) !important;
+}
+
+/* 弹窗/抽屉：轻微磨砂，保持可读 */
+.el-dialog {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px) saturate(1.1);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+}
+
+.el-popper.is-light,
+.el-select__popper.el-popper {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
