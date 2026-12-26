@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.trade.module.item.mapper.ItemMapper">
+
+    <!--
+      公开列表/搜索（仅 status=1 在售）。
+      - keywordMode = FULLTEXT：MATCH ... AGAINST（ngram 全文索引，查询串已由 Service 做同义词扩展）
+      - keywordMode = LIKE：单字/超短关键词降级
+      - sort 已由 Service 走白名单归一化（latest | price_asc | price_desc | hot | relevance）
+    -->
+    <select id="searchPage" resultType="com.campus.trade.module.item.entity.Item">
+        SELECT id, seller_id, category_id, title, description, price, original_price, item_condition,
+               cover_url, status, audit_remark, off_shelf_source, view_count, fav_count, version,
+               created_at, updated_at
+        <if test="'FULLTEXT'.equals(q.keywordMode)">
+            , MATCH(title, description) AGAINST (#{q.fulltextQuery} IN NATURAL LANGUAGE MODE) AS score
+        </if>
+        FROM item
+        WHERE status = 1
+        <if test="q.categoryIds != null and q.categoryIds.size() > 0">
+            AND category_id IN
+            <foreach collection="q.categoryIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+        </if>
+        <if test="q.minPrice != null">
+            AND price &gt;= #{q.minPrice}
+        </if>
+        <if test="q.maxPrice != null">
+            AND price &lt;= #{q.maxPrice}
+        </if>
+        <if test="'FULLTEXT'.equals(q.keywordMode)">
+            AND MATCH(title, description) AGAINST (#{q.fulltextQuery} IN NATURAL LANGUAGE MODE)
+        </if>
+        <if test="'LIKE'.equals(q.keywordMode)">
+            AND (title LIKE CONCAT('%', #{q.likeKeyword}, '%') OR description LIKE CONCAT('%', #{q.likeKeyword}, '%'))
+        </if>
+        <choose>
+            <when test="'price_asc'.equals(q.sort)">ORDER BY price ASC, id DESC</when>
+            <when test="'price_desc'.equals(q.sort)">ORDER BY price DESC, id DESC</when>
+            <when test="'hot'.equals(q.sort)">ORDER BY (view_count + fav_count * 3) DESC, created_at DESC, id DESC</when>
+            <when test="'relevance'.equals(q.sort)">ORDER BY score DESC, created_at DESC, id DESC</when>
+            <otherwise>ORDER BY created_at DESC, id DESC</otherwise>
+        </choose>
+    </select>
+</mapper>
