@@ -1,0 +1,23 @@
+name: campus-trade-allinone
+
+# 单容器 all-in-one：一个 service 启动整站（MySQL 8 + Redis 7 + 后端 + Nginx + 前端 dist）
+# 用法（在 docker 目录下）：
+#   cd ../frontend && npm run build && cd ../backend && mvn -DskipTests package && cd ../docker
+#   docker compose -f docker-compose.allinone.yml up -d --build
+# 访问 http://localhost
+services:
+  campus-trade:
+    build:
+      context: ..
+      dockerfile: docker/allinone/Dockerfile
+    image: campus-trade-allinone:latest
+    container_name: campus-trade-allinone
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      # 可选：持久化 MySQL 数据与上传文件（删掉这两个挂载则每次容器重建都是全新演示数据）
+      - ./data-allinone/mysql:/var/lib/mysql
+      - ./data-allinone/upload:/data/upload
