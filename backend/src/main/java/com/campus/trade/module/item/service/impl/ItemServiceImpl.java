@@ -18,14 +18,11 @@ import com.campus.trade.module.item.dto.MyItemVO;
 import com.campus.trade.module.item.entity.Category;
 import com.campus.trade.module.item.entity.Favorite;
 import com.campus.trade.module.item.entity.Item;
-import com.campus.trade.module.item.entity.ItemImage;
 import com.campus.trade.module.item.mapper.CategoryMapper;
 import com.campus.trade.module.item.mapper.FavoriteMapper;
-import com.campus.trade.module.item.mapper.ItemImageMapper;
 import com.campus.trade.module.item.mapper.ItemMapper;
 import com.campus.trade.module.item.service.ItemDetailCacheService;
 import com.campus.trade.module.item.service.ItemService;
-import com.campus.trade.module.item.service.ItemViewService;
 import com.campus.trade.module.user.entity.User;
 import com.campus.trade.module.user.mapper.UserMapper;
 import com.campus.trade.security.LoginUser;
@@ -33,13 +30,11 @@ import com.campus.trade.security.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -61,7 +56,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ItemServiceImpl implements ItemService {
 
-    private static final Set<String> ALLOWED_SORTS = Set.of("latest", "price_asc", "price_desc", "hot");
+    private static final Set<String> ALLOWED_SORTS = Set.of("latest", "price_asc", "price_desc");
     private static final Map<String, String> SYNONYMS = Map.of(
             "高数", "高等数学",
             "线代", "线性代数",
@@ -71,18 +66,13 @@ public class ItemServiceImpl implements ItemService {
             "四级", "四六级",
             "六级", "四六级"
     );
-    private static final int MAX_IMAGES = 9;
-    private static final int DAILY_PUBLISH_LIMIT = 10;
 
     private final ItemMapper itemMapper;
-    private final ItemImageMapper itemImageMapper;
     private final CategoryMapper categoryMapper;
     private final FavoriteMapper favoriteMapper;
     private final UserMapper userMapper;
     private final SensitiveWordService sensitiveWordService;
-    private final StringRedisTemplate redis;
     private final ItemDetailCacheService detailCacheService;
-    private final ItemViewService itemViewService;
 
     @Value("${app.item.audit-enabled:true}")
     private boolean auditEnabled;
@@ -172,11 +162,6 @@ public class ItemServiceImpl implements ItemService {
             throw new BizException(ErrorCode.ITEM_OFF_SHELF);
         }
 
-        recordView(id, clientIp);
-        Integer liveViews = itemMapper.selectViewCount(id);
-        if (liveViews != null) {
-            vo.setViewCount(liveViews);
-        }
         vo.setFavorited(current != null && favoriteExists(current.getUserId(), id));
         return vo;
     }
@@ -192,17 +177,12 @@ public class ItemServiceImpl implements ItemService {
         }
         User seller = userMapper.selectById(item.getSellerId());
         Category category = categoryMapper.selectById(item.getCategoryId());
-        List<ItemImage> images = itemImageMapper.selectList(new LambdaQueryWrapper<ItemImage>()
-                .eq(ItemImage::getItemId, id)
-                .orderByAsc(ItemImage::getSort)
-                .orderByAsc(ItemImage::getId));
 
         ItemDetailVO vo = new ItemDetailVO();
         vo.setId(item.getId());
         vo.setSellerId(item.getSellerId());
         if (seller != null) {
             vo.setSellerNickname(seller.getNickname());
-            vo.setSellerAvatar(seller.getAvatar());
             vo.setSellerCertStatus(seller.getCertStatus());
         }
         vo.setCategoryId(item.getCategoryId());
@@ -212,31 +192,11 @@ public class ItemServiceImpl implements ItemService {
         vo.setPrice(item.getPrice());
         vo.setOriginalPrice(item.getOriginalPrice());
         vo.setItemCondition(item.getItemCondition());
-        vo.setCoverUrl(item.getCoverUrl());
-        vo.setImages(images.stream().map(ItemImage::getUrl).toList());
         vo.setStatus(item.getStatus());
         vo.setStatusText(ItemStatusEnum.textOf(item.getStatus()));
-        vo.setViewCount(item.getViewCount());
-        vo.setFavCount(item.getFavCount());
         vo.setFavorited(false);
-        vo.setCreatedAt(item.getCreatedAt());
-        vo.setUpdatedAt(item.getUpdatedAt());
         detailCacheService.put(id, vo);
         return vo;
-    }
-
-    private void recordView(Long itemId, String clientIp) {
-        boolean first;
-        try {
-            String ip = (clientIp == null || clientIp.isBlank()) ? "unknown" : clientIp;
-            first = Boolean.TRUE.equals(redis.opsForValue().setIfAbsent("view:ip:" + itemId + ":" + ip, "1", Duration.ofMinutes(10)));
-        } catch (Exception e) {
-            log.warn("Redis 不可用，浏览量去重降级为直接计数: {}", e.getMessage());
-            first = true;
-        }
-        if (first) {
-            itemViewService.incrementViewCount(itemId);
-        }
     }
 
     // ===================== 发布 / 编辑 / 状态操作 =====================
@@ -249,9 +209,6 @@ public class ItemServiceImpl implements ItemService {
         if (user == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
-        if (user.getCertStatus() == null || user.getCertStatus() != 2) {
-            throw new BizException(ErrorCode.NOT_CERTIFIED);
-        }
         if (user.getStatus() != null && user.getStatus() == 2) {
             throw new BizException(ErrorCode.FORBIDDEN, "账号已被限制发布");
         }
@@ -259,16 +216,7 @@ public class ItemServiceImpl implements ItemService {
         String title = req.title().trim();
         String description = req.description() == null ? "" : req.description().trim();
         checkSensitive(title + "\n" + description);
-        List<String> images = normalizeImages(req.images());
         validateCategory(req.categoryId());
-
-        if (itemMapper.countTodayBySeller(uid) >= DAILY_PUBLISH_LIMIT) {
-            throw new BizException(ErrorCode.PUBLISH_RATE_LIMITED, "今日发布数量已达上限（10 条）");
-        }
-        if (itemMapper.countSameTitleIn24h(uid, title) > 0) {
-            throw new BizException(ErrorCode.PUBLISH_RATE_LIMITED, "相同标题 24 小时内不可重复发布");
-        }
-
         Item item = new Item();
         item.setSellerId(uid);
         item.setCategoryId(req.categoryId());
@@ -277,13 +225,9 @@ public class ItemServiceImpl implements ItemService {
         item.setPrice(req.price().setScale(2, RoundingMode.HALF_UP));
         item.setOriginalPrice(req.originalPrice() == null ? null : req.originalPrice().setScale(2, RoundingMode.HALF_UP));
         item.setItemCondition(req.itemCondition());
-        item.setCoverUrl(images.isEmpty() ? null : images.get(0));
         item.setStatus(auditEnabled ? ItemStatusEnum.PENDING_AUDIT.getCode() : ItemStatusEnum.ON_SALE.getCode());
-        item.setViewCount(0);
-        item.setFavCount(0);
         item.setVersion(0);
         itemMapper.insert(item);
-        saveImages(item.getId(), images);
         log.info("发布商品成功 itemId={} sellerId={} status={}", item.getId(), uid, item.getStatus());
         return item.getId();
     }
@@ -310,12 +254,10 @@ public class ItemServiceImpl implements ItemService {
         String title = req.title().trim();
         String description = req.description() == null ? "" : req.description().trim();
         checkSensitive(title + "\n" + description);
-        List<String> images = normalizeImages(req.images());
         validateCategory(req.categoryId());
 
         boolean resubmit = status == ItemStatusEnum.REJECTED.getCode();
         int newStatus = resubmit ? (auditEnabled ? ItemStatusEnum.PENDING_AUDIT.getCode() : ItemStatusEnum.ON_SALE.getCode()) : status;
-        String auditRemark = resubmit ? null : item.getAuditRemark();
 
         LambdaUpdateWrapper<Item> update = new LambdaUpdateWrapper<Item>()
                 .eq(Item::getId, id)
@@ -326,16 +268,12 @@ public class ItemServiceImpl implements ItemService {
                 .set(Item::getPrice, req.price().setScale(2, RoundingMode.HALF_UP))
                 .set(Item::getOriginalPrice, req.originalPrice() == null ? null : req.originalPrice().setScale(2, RoundingMode.HALF_UP))
                 .set(Item::getItemCondition, req.itemCondition())
-                .set(Item::getCoverUrl, images.isEmpty() ? null : images.get(0))
                 .set(Item::getStatus, newStatus)
-                .set(Item::getAuditRemark, auditRemark)
                 .set(Item::getVersion, (item.getVersion() == null ? 0 : item.getVersion()) + 1);
         int affected = itemMapper.update(null, update);
         if (affected == 0) {
             throw new BizException(ErrorCode.ITEM_OFF_SHELF, "商品状态已变更，请刷新后重试");
         }
-        itemImageMapper.delete(new LambdaQueryWrapper<ItemImage>().eq(ItemImage::getItemId, id));
-        saveImages(id, images);
         detailCacheService.evict(id);
     }
 
@@ -388,7 +326,7 @@ public class ItemServiceImpl implements ItemService {
         } else {
             wrapper.eq(Item::getStatus, status);
         }
-        wrapper.orderByDesc(Item::getUpdatedAt).orderByDesc(Item::getId);
+        wrapper.orderByDesc(Item::getId);
         Page<Item> result = itemMapper.selectPage(new Page<>(safePage, safeSize), wrapper);
         List<MyItemVO> list = result.getRecords().stream().map(ItemConverter::toMyItemVO).toList();
         return PageResult.of(list, result.getTotal(), safePage, safeSize);
@@ -407,7 +345,7 @@ public class ItemServiceImpl implements ItemService {
         if (keyword != null && !keyword.isBlank()) {
             wrapper.like(Item::getTitle, keyword.trim());
         }
-        wrapper.orderByDesc(Item::getCreatedAt).orderByDesc(Item::getId);
+        wrapper.orderByDesc(Item::getId);
         Page<Item> result = itemMapper.selectPage(new Page<>(safePage, safeSize), wrapper);
 
         Set<Long> sellerIds = result.getRecords().stream().map(Item::getSellerId).collect(Collectors.toSet());
@@ -425,7 +363,7 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void audit(Long id, boolean approved, String remark) {
+    public void audit(Long id, boolean approved) {
         Item item = itemMapper.selectById(id);
         if (item == null) {
             throw new BizException(ErrorCode.ITEM_NOT_FOUND);
@@ -433,11 +371,8 @@ public class ItemServiceImpl implements ItemService {
         if (item.getStatus() == null || item.getStatus() != ItemStatusEnum.PENDING_AUDIT.getCode()) {
             throw new BizException(ErrorCode.PARAM_INVALID, "仅待审核商品可审核");
         }
-        if (!approved && (remark == null || remark.isBlank())) {
-            throw new BizException(ErrorCode.PARAM_INVALID, "驳回必须填写审核意见");
-        }
         int newStatus = approved ? ItemStatusEnum.ON_SALE.getCode() : ItemStatusEnum.REJECTED.getCode();
-        int affected = itemMapper.audit(id, newStatus, remark == null ? null : remark.trim());
+        int affected = itemMapper.audit(id, newStatus);
         if (affected == 0) {
             throw new BizException(ErrorCode.PARAM_INVALID, "商品状态已变更，请刷新后重试");
         }
@@ -446,12 +381,12 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void adminOffShelf(Long id, String remark) {
+    public void adminOffShelf(Long id) {
         Item item = itemMapper.selectById(id);
         if (item == null) {
             throw new BizException(ErrorCode.ITEM_NOT_FOUND);
         }
-        int affected = itemMapper.adminOffShelf(id, remark == null ? null : remark.trim());
+        int affected = itemMapper.adminOffShelf(id);
         if (affected == 0) {
             throw new BizException(ErrorCode.PARAM_INVALID, "当前状态不可强制下架");
         }
@@ -478,38 +413,10 @@ public class ItemServiceImpl implements ItemService {
         }
     }
 
-    private List<String> normalizeImages(List<String> images) {
-        if (images == null) {
-            return List.of();
-        }
-        if (images.size() > MAX_IMAGES) {
-            throw new BizException(ErrorCode.IMAGE_LIMIT_EXCEEDED);
-        }
-        List<String> result = new ArrayList<>();
-        for (String raw : images) {
-            String url = raw == null ? "" : raw.trim();
-            if (url.isEmpty() || url.length() > 255 || !url.startsWith("/files/")) {
-                throw new BizException(ErrorCode.PARAM_INVALID, "图片地址不合法");
-            }
-            result.add(url);
-        }
-        return result;
-    }
-
     private void validateCategory(Long categoryId) {
         Category category = categoryMapper.selectById(categoryId);
         if (category == null || category.getStatus() == null || category.getStatus() != 1) {
             throw new BizException(ErrorCode.PARAM_INVALID, "分类不存在或已停用");
-        }
-    }
-
-    private void saveImages(Long itemId, List<String> images) {
-        for (int i = 0; i < images.size(); i++) {
-            ItemImage image = new ItemImage();
-            image.setItemId(itemId);
-            image.setUrl(images.get(i));
-            image.setSort(i);
-            itemImageMapper.insert(image);
         }
     }
 

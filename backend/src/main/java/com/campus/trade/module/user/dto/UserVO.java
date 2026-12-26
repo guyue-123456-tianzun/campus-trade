@@ -11,15 +11,10 @@ public record UserVO(
         Long id,
         String studentNo,
         String nickname,
-        String avatar,
         String phone,
-        String email,
-        String campus,
-        String college,
         Integer certStatus,
         Integer role,
-        Integer status,
-        LocalDateTime createdAt
+        Integer status
 ) {
 
     public static UserVO from(User user) {
@@ -27,15 +22,10 @@ public record UserVO(
                 user.getId(),
                 user.getStudentNo(),
                 user.getNickname(),
-                user.getAvatar(),
                 user.getPhone(),
-                user.getEmail(),
-                user.getCampus(),
-                user.getCollege(),
                 user.getCertStatus(),
                 user.getRole(),
-                user.getStatus(),
-                user.getCreatedAt()
+                user.getStatus()
         );
     }
 }

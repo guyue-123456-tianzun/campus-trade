@@ -11,7 +11,7 @@ import org.apache.ibatis.annotations.Update;
 public interface ChatMessageMapper extends BaseMapper<ChatMessage> {
 
     /** 已读：仅把 id <= lastMsgId 的我收到的消息标为已读（并发新消息不被标记） */
-    @Update("UPDATE chat_message SET status = 2, updated_at = NOW() " +
+    @Update("UPDATE chat_message SET status = 2 " +
             "WHERE session_id = #{sessionId} AND to_user = #{userId} AND id <= #{lastMsgId} AND status = 0")
     int markRead(@Param("sessionId") Long sessionId, @Param("userId") Long userId, @Param("lastMsgId") Long lastMsgId);
 

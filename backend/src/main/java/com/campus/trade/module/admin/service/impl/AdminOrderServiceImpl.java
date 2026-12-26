@@ -14,6 +14,8 @@ import com.campus.trade.module.chat.entity.ChatMessage;
 import com.campus.trade.module.chat.entity.ChatSession;
 import com.campus.trade.module.chat.mapper.ChatMessageMapper;
 import com.campus.trade.module.chat.mapper.ChatSessionMapper;
+import com.campus.trade.module.item.entity.Item;
+import com.campus.trade.module.item.mapper.ItemMapper;
 import com.campus.trade.module.order.entity.Order;
 import com.campus.trade.module.order.mapper.OrderMapper;
 import com.campus.trade.module.user.entity.User;
@@ -29,7 +31,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 管理后台 · 订单（T5.3）与仲裁聊天取证（T5.4）。
+ * 管理后台 · 订单与仲裁聊天取证。
  */
 @Service
 @RequiredArgsConstructor
@@ -37,6 +39,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
     private final OrderMapper orderMapper;
     private final UserMapper userMapper;
+    private final ItemMapper itemMapper;
     private final ChatSessionMapper chatSessionMapper;
     private final ChatMessageMapper chatMessageMapper;
 
@@ -49,16 +52,17 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             wrapper.eq(Order::getStatus, status);
         }
         if (keyword != null && !keyword.isBlank()) {
-            String kw = keyword.trim();
-            wrapper.and(q -> q.like(Order::getOrderNo, kw).or().like(Order::getItemTitle, kw));
+            wrapper.like(Order::getOrderNo, keyword.trim());
         }
         wrapper.orderByDesc(Order::getId);
         Page<Order> result = orderMapper.selectPage(new Page<>(safePage, safeSize), wrapper);
 
         Set<Long> userIds = new HashSet<>();
+        Set<Long> itemIds = new HashSet<>();
         for (Order o : result.getRecords()) {
             userIds.add(o.getBuyerId());
             userIds.add(o.getSellerId());
+            itemIds.add(o.getItemId());
         }
         Map<Long, String> nicknames = new HashMap<>();
         if (!userIds.isEmpty()) {
@@ -66,11 +70,16 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                 nicknames.put(u.getId(), u.getNickname());
             }
         }
+        Map<Long, String> titles = new HashMap<>();
+        if (!itemIds.isEmpty()) {
+            for (Item it : itemMapper.selectBatchIds(itemIds)) {
+                titles.put(it.getId(), it.getTitle());
+            }
+        }
         List<AdminOrderVO> list = result.getRecords().stream().map(o -> new AdminOrderVO(
-                o.getId(), o.getOrderNo(), o.getItemId(), o.getItemTitle(), o.getItemCover(), o.getAmount(),
+                o.getId(), o.getOrderNo(), o.getItemId(), titles.get(o.getItemId()), o.getAmount(),
                 o.getStatus(), OrderStatusEnum.textOf(o.getStatus()),
-                o.getBuyerId(), nicknames.get(o.getBuyerId()), o.getSellerId(), nicknames.get(o.getSellerId()),
-                o.getCreatedAt(), o.getPayTime(), o.getCloseDeadline())).toList();
+                o.getBuyerId(), nicknames.get(o.getBuyerId()), o.getSellerId(), nicknames.get(o.getSellerId()))).toList();
         return PageResult.of(list, result.getTotal(), safePage, safeSize);
     }
 
@@ -103,7 +112,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         }
         List<ChatMessageVO> messages = rows.stream().map(m -> new ChatMessageVO(
                 m.getId(), m.getSessionId(), m.getFromUser(), m.getToUser(), m.getType(), m.getContent(),
-                m.getStatus(), m.getClientMsgId(), m.getCreatedAt())).toList();
+                m.getStatus(), m.getClientMsgId())).toList();
         return new AdminOrderMessagesVO(orderId, session.getId(), order.getBuyerId(), order.getSellerId(), messages, hasMore);
     }
 }

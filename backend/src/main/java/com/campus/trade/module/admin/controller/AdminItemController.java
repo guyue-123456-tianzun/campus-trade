@@ -3,7 +3,6 @@ package com.campus.trade.module.admin.controller;
 import com.campus.trade.common.result.PageResult;
 import com.campus.trade.common.result.Result;
 import com.campus.trade.module.item.dto.AdminItemVO;
-import com.campus.trade.module.item.dto.AdminOffShelfRequest;
 import com.campus.trade.module.item.dto.AuditRequest;
 import com.campus.trade.module.item.service.ItemService;
 import com.campus.trade.security.RequireRole;
@@ -20,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 管理后台 · 商品（spec T2.9）：全部接口 @RequireRole(ADMIN)。
+ * 管理后台 · 商品：全部接口 @RequireRole(ADMIN)。
  */
 @Tag(name = "管理后台-商品")
 @RestController
@@ -40,17 +39,17 @@ public class AdminItemController {
         return Result.ok(itemService.adminPage(status, keyword, page, size));
     }
 
-    @Operation(summary = "商品审核（通过 0→1 / 驳回 0→5 并写审核意见）")
+    @Operation(summary = "商品审核（通过 0→1 / 驳回 0→5）")
     @PutMapping("/{id}/audit")
     public Result<Void> audit(@PathVariable Long id, @RequestBody @Valid AuditRequest request) {
-        itemService.audit(id, request.approved(), request.remark());
+        itemService.audit(id, request.approved());
         return Result.ok();
     }
 
-    @Operation(summary = "强制下架（→ 已下架 source=2）")
+    @Operation(summary = "强制下架（→ 已下架）")
     @PutMapping("/{id}/off-shelf")
-    public Result<Void> offShelf(@PathVariable Long id, @RequestBody(required = false) @Valid AdminOffShelfRequest request) {
-        itemService.adminOffShelf(id, request == null ? null : request.remark());
+    public Result<Void> offShelf(@PathVariable Long id) {
+        itemService.adminOffShelf(id);
         return Result.ok();
     }
 }

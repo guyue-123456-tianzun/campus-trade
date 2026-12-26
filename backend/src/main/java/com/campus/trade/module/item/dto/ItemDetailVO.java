@@ -18,7 +18,6 @@ public class ItemDetailVO {
     private Long id;
     private Long sellerId;
     private String sellerNickname;
-    private String sellerAvatar;
     private Integer sellerCertStatus;
     private Long categoryId;
     private String categoryName;
@@ -27,13 +26,7 @@ public class ItemDetailVO {
     private BigDecimal price;
     private BigDecimal originalPrice;
     private Integer itemCondition;
-    private String coverUrl;
-    private List<String> images;
     private Integer status;
     private String statusText;
-    private Integer viewCount;
-    private Integer favCount;
     private Boolean favorited;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 }

@@ -107,7 +107,6 @@ class ConcurrencyExperimentTest {
         user.setStudentNo(studentNo);
         user.setPasswordHash("not-used-in-concurrency-test");
         user.setNickname("IT-" + studentNo.substring(studentNo.length() - 6));
-        user.setCampus("东校区");
         user.setCertStatus(2);
         user.setRole(0);
         user.setStatus(0);
@@ -124,8 +123,6 @@ class ConcurrencyExperimentTest {
         item.setPrice(new BigDecimal("10.00"));
         item.setItemCondition(9);
         item.setStatus(1);
-        item.setViewCount(0);
-        item.setFavCount(0);
         item.setVersion(0);
         itemMapper.insert(item);
         return item.getId();

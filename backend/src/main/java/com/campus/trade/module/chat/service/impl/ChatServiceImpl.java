@@ -120,10 +120,6 @@ public class ChatServiceImpl implements ChatService {
         msg.setContent(content);
         msg.setClientMsgId(clientMsgId);
         msg.setStatus(0);
-        msg.setIsRecalled(0);
-        LocalDateTime now = LocalDateTime.now();
-        msg.setCreatedAt(now);
-        msg.setUpdatedAt(now);
         try {
             chatMessageMapper.insert(msg);
         } catch (DuplicateKeyException e) {
@@ -186,7 +182,6 @@ public class ChatServiceImpl implements ChatService {
         Map<String, Object> card = new LinkedHashMap<>();
         card.put("itemId", item.getId());
         card.put("title", item.getTitle());
-        card.put("cover", item.getCoverUrl() == null ? "" : item.getCoverUrl());
         card.put("price", item.getPrice() == null ? "0.00" : item.getPrice().toPlainString());
         card.put("status", item.getStatus());
         return toJson(card);
@@ -230,10 +225,10 @@ public class ChatServiceImpl implements ChatService {
             int unread = userId.equals(s.getUserA()) ? nz(s.getUnreadA()) : nz(s.getUnreadB());
             result.add(new ChatSessionVO(
                     s.getId(), peerId,
-                    peer == null ? null : peer.getNickname(), peer == null ? null : peer.getAvatar(),
+                    peer == null ? null : peer.getNickname(),
                     s.getItemId(),
-                    item == null ? null : item.getTitle(), item == null ? null : item.getCoverUrl(),
-                    s.getLastMsg(), s.getLastTime(), unread, s.getCreatedAt()));
+                    item == null ? null : item.getTitle(),
+                    s.getLastMsg(), s.getLastTime(), unread));
         }
         return result;
     }
@@ -245,10 +240,10 @@ public class ChatServiceImpl implements ChatService {
         int unread = viewerId.equals(s.getUserA()) ? nz(s.getUnreadA()) : nz(s.getUnreadB());
         return new ChatSessionVO(
                 s.getId(), peerId,
-                peer == null ? null : peer.getNickname(), peer == null ? null : peer.getAvatar(),
+                peer == null ? null : peer.getNickname(),
                 s.getItemId(),
-                item == null ? null : item.getTitle(), item == null ? null : item.getCoverUrl(),
-                s.getLastMsg(), s.getLastTime(), unread, s.getCreatedAt());
+                item == null ? null : item.getTitle(),
+                s.getLastMsg(), s.getLastTime(), unread);
     }
 
     // ===================== 消息查询 / 补拉 =====================
@@ -356,10 +351,6 @@ public class ChatServiceImpl implements ChatService {
         msg.setContent(content);
         msg.setClientMsgId(clientMsgId);
         msg.setStatus(0);
-        msg.setIsRecalled(0);
-        LocalDateTime now = LocalDateTime.now();
-        msg.setCreatedAt(now);
-        msg.setUpdatedAt(now);
         return msg;
     }
 
@@ -377,7 +368,7 @@ public class ChatServiceImpl implements ChatService {
         data.put("toUserId", msg.getToUser());
         data.put("type", msg.getType());
         data.put("content", msg.getContent());
-        data.put("time", msg.getCreatedAt() == null ? null : msg.getCreatedAt().format(FMT));
+        data.put("time", LocalDateTime.now().format(FMT));
         Map<String, Object> frame = new LinkedHashMap<>();
         frame.put("type", "NEW_MSG");
         frame.put("data", data);
@@ -445,7 +436,7 @@ public class ChatServiceImpl implements ChatService {
 
     private ChatMessageVO toMessageVO(ChatMessage m) {
         return new ChatMessageVO(m.getId(), m.getSessionId(), m.getFromUser(), m.getToUser(), m.getType(),
-                m.getContent(), m.getStatus(), m.getClientMsgId(), m.getCreatedAt());
+                m.getContent(), m.getStatus(), m.getClientMsgId());
     }
 
     private String summary(String content) {

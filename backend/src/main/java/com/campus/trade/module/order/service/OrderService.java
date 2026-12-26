@@ -5,12 +5,8 @@ import com.campus.trade.module.order.dto.AdminRefundVO;
 import com.campus.trade.module.order.dto.OrderCreateRequest;
 import com.campus.trade.module.order.dto.OrderDetailVO;
 import com.campus.trade.module.order.dto.OrderListVO;
-import com.campus.trade.module.order.dto.OrderLogVO;
 import com.campus.trade.module.order.dto.RefundApplyRequest;
-import com.campus.trade.module.order.dto.RefundRejectRequest;
 import com.campus.trade.module.order.dto.RefundVO;
-
-import java.util.List;
 
 public interface OrderService {
 
@@ -30,25 +26,18 @@ public interface OrderService {
 
     void agreeRefund(Long orderId);
 
-    void rejectRefund(Long orderId, RefundRejectRequest request);
+    void rejectRefund(Long orderId);
 
     OrderDetailVO detail(Long orderId);
 
-    PageResult<OrderListVO> listOrders(Long userId, boolean asBuyer, Integer status, long page, long size);
+    /** 按商品查询当前进行中订单（仅订单参与方可见；无进行中订单返回 null） */
+    OrderDetailVO activeByItem(Long itemId);
 
-    List<OrderLogVO> logs(Long orderId);
+    PageResult<OrderListVO> listOrders(Long userId, boolean asBuyer, Integer status, long page, long size);
 
     // ---------- 管理后台 ----------
 
-    void arbitrateRefund(Long refundId, boolean supportBuyer, String remark, Long adminId);
+    void arbitrateRefund(Long refundId, boolean supportBuyer, Long adminId);
 
     PageResult<AdminRefundVO> adminRefunds(Integer status, long page, long size);
-
-    // ---------- 定时任务单条事务方法（由 OrderTaskService 循环调用） ----------
-
-    void timeoutCloseOne(Long orderId);
-
-    void autoConfirmOne(Long orderId);
-
-    void autoAgreeRefundOne(Long refundId);
 }

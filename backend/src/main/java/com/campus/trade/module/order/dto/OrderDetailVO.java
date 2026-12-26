@@ -17,22 +17,13 @@ public record OrderDetailVO(
         String statusText,
         Long itemId,
         String itemTitle,
-        String itemCover,
         BigDecimal amount,
         Long buyerId,
         Long sellerId,
         String viewerRole,
         String pickupCode,
         boolean pickupCodeReady,
-        LocalDateTime closeDeadline,
-        LocalDateTime payTime,
-        LocalDateTime deliverTime,
-        LocalDateTime confirmTime,
-        LocalDateTime cancelTime,
-        String cancelReason,
         List<String> allowedActions,
-        RefundVO refund,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        RefundVO refund
 ) {
 }

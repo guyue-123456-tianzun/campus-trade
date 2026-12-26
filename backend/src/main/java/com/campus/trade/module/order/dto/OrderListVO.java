@@ -8,14 +8,10 @@ public record OrderListVO(
         String orderNo,
         Long itemId,
         String itemTitle,
-        String itemCover,
         BigDecimal amount,
         Integer status,
         String statusText,
         Long counterpartyId,
-        String counterpartyNickname,
-        LocalDateTime closeDeadline,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        String counterpartyNickname
 ) {
 }

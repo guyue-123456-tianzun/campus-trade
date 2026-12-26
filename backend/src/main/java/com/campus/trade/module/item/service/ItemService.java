@@ -32,7 +32,7 @@ public interface ItemService {
 
     PageResult<AdminItemVO> adminPage(Integer status, String keyword, long page, long size);
 
-    void audit(Long id, boolean approved, String remark);
+    void audit(Long id, boolean approved);
 
-    void adminOffShelf(Long id, String remark);
+    void adminOffShelf(Long id);
 }

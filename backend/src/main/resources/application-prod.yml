@@ -10,18 +10,6 @@ spring:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
-  mail:
-    host: ${MAIL_HOST}
-    port: ${MAIL_PORT:465}
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
-    default-encoding: UTF-8
-    properties:
-      mail.smtp.auth: true
-      mail.smtp.ssl.enable: true
-
 app:
-  mail:
-    mock: ${MAIL_MOCK:false}
   jwt:
     secret: ${JWT_SECRET}

@@ -16,5 +16,4 @@ public class Favorite {
     private Long userId;
     private Long itemId;
     private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 }

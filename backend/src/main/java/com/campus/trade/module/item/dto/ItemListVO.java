@@ -22,12 +22,8 @@ public record ItemListVO(
         BigDecimal price,
         BigDecimal originalPrice,
         Integer itemCondition,
-        String coverUrl,
         Integer status,
         String statusText,
-        Integer viewCount,
-        Integer favCount,
-        Boolean favorited,
-        LocalDateTime createdAt
+        Boolean favorited
 ) {
 }

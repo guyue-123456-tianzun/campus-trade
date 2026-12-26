@@ -1,7 +1,6 @@
 package com.campus.trade.module.item.converter;
 
 import com.campus.trade.common.enums.ItemStatusEnum;
-import com.campus.trade.common.enums.OffShelfSourceEnum;
 import com.campus.trade.common.util.HighlightUtil;
 import com.campus.trade.module.item.dto.AdminItemVO;
 import com.campus.trade.module.item.dto.ItemListVO;
@@ -31,13 +30,9 @@ public final class ItemConverter {
                 item.getPrice(),
                 item.getOriginalPrice(),
                 item.getItemCondition(),
-                item.getCoverUrl(),
                 item.getStatus(),
                 ItemStatusEnum.textOf(item.getStatus()),
-                item.getViewCount(),
-                item.getFavCount(),
-                favorited,
-                item.getCreatedAt()
+                favorited
         );
     }
 
@@ -45,17 +40,9 @@ public final class ItemConverter {
         return new MyItemVO(
                 item.getId(),
                 item.getTitle(),
-                item.getCoverUrl(),
                 item.getPrice(),
                 item.getStatus(),
-                ItemStatusEnum.textOf(item.getStatus()),
-                item.getAuditRemark(),
-                item.getOffShelfSource(),
-                OffShelfSourceEnum.textOf(item.getOffShelfSource()),
-                item.getViewCount(),
-                item.getFavCount(),
-                item.getCreatedAt(),
-                item.getUpdatedAt()
+                ItemStatusEnum.textOf(item.getStatus())
         );
     }
 
@@ -65,13 +52,9 @@ public final class ItemConverter {
                 item.getSellerId(),
                 sellerNickname,
                 item.getTitle(),
-                item.getCoverUrl(),
                 item.getPrice(),
                 item.getStatus(),
-                ItemStatusEnum.textOf(item.getStatus()),
-                item.getAuditRemark(),
-                item.getOffShelfSource(),
-                item.getCreatedAt()
+                ItemStatusEnum.textOf(item.getStatus())
         );
     }
 }

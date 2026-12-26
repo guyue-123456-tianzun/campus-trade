@@ -16,8 +16,6 @@ public record ReviewCreateRequest(
         List<String> tags,
 
         @Size(max = 500, message = "评价内容最多 500 字")
-        String content,
-
-        List<String> images
+        String content
 ) {
 }

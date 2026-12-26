@@ -33,8 +33,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminUserServiceImpl implements AdminUserService {
 
-    private static final String BAN_OFF_SHELF_REMARK = "用户被封禁，商品已自动下架";
-
     private final UserMapper userMapper;
     private final ItemMapper itemMapper;
     private final StringRedisTemplate redis;
@@ -80,7 +78,7 @@ public class AdminUserServiceImpl implements AdminUserService {
             // 下架其在售商品（source=2，卖家不可自行重新上架）
             List<Long> onSaleIds = itemMapper.findOnSaleIdsBySeller(userId);
             if (!onSaleIds.isEmpty()) {
-                itemMapper.offShelfAllOnSaleBySeller(userId, BAN_OFF_SHELF_REMARK);
+                itemMapper.offShelfAllOnSaleBySeller(userId);
                 for (Long itemId : onSaleIds) {
                     detailCacheService.evict(itemId);
                 }

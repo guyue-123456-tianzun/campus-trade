@@ -23,10 +23,6 @@ mybatis-plus:
     banner: false
 
 app:
-  mail:
-    mock: ${MAIL_MOCK:true}
-  upload:
-    dir: ${UPLOAD_DIR:./uploads}
   item:
     audit-enabled: true
   jwt:

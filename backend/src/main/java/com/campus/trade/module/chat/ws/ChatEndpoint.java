@@ -131,7 +131,7 @@ public class ChatEndpoint extends Endpoint {
             ack.put("clientMsgId", vo.clientMsgId());
             ack.put("msgId", vo.id());
             ack.put("seq", vo.id());
-            ack.put("time", vo.createdAt() == null ? null : vo.createdAt().format(FMT));
+            ack.put("time", java.time.LocalDateTime.now().format(FMT));
             sm.sendToUser(userId, om.writeValueAsString(ack));
         } catch (BizException e) {
             sendError(userId, e.getCode(), e.getMessage(), clientMsgId, om, sm);

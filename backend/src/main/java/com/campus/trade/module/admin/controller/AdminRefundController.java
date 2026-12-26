@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 管理后台 · 退款 / 仲裁（spec T3.9）。
+ * 管理后台 · 退款 / 仲裁。
  */
 @Tag(name = "管理后台-退款仲裁")
 @RestController
@@ -42,7 +42,7 @@ public class AdminRefundController {
     @Operation(summary = "仲裁（支持买家 70→80；支持卖家按 from_status 回 20 或 30）")
     @PutMapping("/{id}/arbitrate")
     public Result<Void> arbitrate(@PathVariable Long id, @RequestBody @Valid ArbitrateRequest request) {
-        orderService.arbitrateRefund(id, request.supportBuyer(), request.remark(), UserContext.getUserId());
+        orderService.arbitrateRefund(id, request.supportBuyer(), UserContext.getUserId());
         return Result.ok();
     }
 }

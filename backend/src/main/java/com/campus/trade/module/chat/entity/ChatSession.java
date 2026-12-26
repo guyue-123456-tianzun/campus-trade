@@ -24,6 +24,4 @@ public class ChatSession {
     private LocalDateTime lastTime;
     private Integer unreadA;
     private Integer unreadB;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 }

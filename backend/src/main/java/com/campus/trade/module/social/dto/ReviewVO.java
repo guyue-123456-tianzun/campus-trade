@@ -11,8 +11,6 @@ public record ReviewVO(
         Long toUserId,
         Integer score,
         List<String> tags,
-        String content,
-        List<String> images,
-        LocalDateTime createdAt
+        String content
 ) {
 }

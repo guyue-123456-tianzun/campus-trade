@@ -23,7 +23,4 @@ public class Review {
     private Integer score;
     private String tags;
     private String content;
-    private String images;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 }

@@ -12,7 +12,7 @@ public interface ChatSessionMapper extends BaseMapper<ChatSession> {
 
     /** 新消息到达：更新最后一条摘要与时间，对应接收方未读 +1 */
     @Update("UPDATE chat_session SET last_msg = #{lastMsg}, last_time = NOW(), " +
-            "unread_a = unread_a + #{incA}, unread_b = unread_b + #{incB}, updated_at = NOW() WHERE id = #{id}")
+            "unread_a = unread_a + #{incA}, unread_b = unread_b + #{incB} WHERE id = #{id}")
     int touch(@Param("id") Long id, @Param("lastMsg") String lastMsg, @Param("incA") int incA, @Param("incB") int incB);
 
     /**
@@ -25,8 +25,7 @@ public interface ChatSessionMapper extends BaseMapper<ChatSession> {
             "  ELSE unread_a END, " +
             "unread_b = CASE WHEN user_b = #{userId} THEN " +
             "  (SELECT COUNT(*) FROM chat_message m WHERE m.session_id = chat_session.id AND m.to_user = #{userId} AND m.id > #{lastMsgId} AND m.status <> 2) " +
-            "  ELSE unread_b END, " +
-            "updated_at = NOW() " +
+            "  ELSE unread_b END " +
             "WHERE id = #{sessionId} AND (user_a = #{userId} OR user_b = #{userId})")
     int clearUnread(@Param("sessionId") Long sessionId, @Param("userId") Long userId, @Param("lastMsgId") Long lastMsgId);
 

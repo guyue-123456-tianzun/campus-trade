@@ -11,9 +11,7 @@ public record DashboardVO(
         long onSaleCount,
         long orderCount,
         BigDecimal gmv,
-        long todayOrderCount,
         long pendingAuditCount,
-        long pendingRefundCount,
-        long pendingReportCount
+        long pendingRefundCount
 ) {
 }

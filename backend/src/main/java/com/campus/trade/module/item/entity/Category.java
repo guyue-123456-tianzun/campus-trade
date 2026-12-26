@@ -18,6 +18,4 @@ public class Category {
     private Integer sort;
     /** 1 启用 / 0 停用 */
     private Integer status;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 }

@@ -40,8 +40,6 @@ public class AuthInterceptor implements HandlerInterceptor {
             new String[]{"POST", "/api/auth/login"},
             new String[]{"GET", "/api/items"},
             new String[]{"GET", "/api/items/*"},
-            new String[]{"GET", "/api/items/hot"},
-            new String[]{"GET", "/api/items/recommend"},
             new String[]{"GET", "/api/categories/tree"},
             new String[]{"GET", "/api/reviews"}
     );

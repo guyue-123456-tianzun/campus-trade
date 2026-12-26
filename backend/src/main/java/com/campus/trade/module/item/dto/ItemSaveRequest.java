@@ -9,11 +9,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 /**
  * 发布 / 编辑商品入参（PUT 为全量更新）。
- * 图片数量上限（≤9）在 Service 中校验，超出返回 30006；每张图必须是 /files/ 开头。
  */
 public record ItemSaveRequest(
         @NotNull(message = "分类不能为空")
@@ -38,8 +36,6 @@ public record ItemSaveRequest(
         @NotNull(message = "成色不能为空")
         @Min(value = 1, message = "成色需为 1-10")
         @Max(value = 10, message = "成色需为 1-10")
-        Integer itemCondition,
-
-        List<String> images
+        Integer itemCondition
 ) {
 }

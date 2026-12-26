@@ -25,7 +25,4 @@ public class ChatMessage {
     private String clientMsgId;
     /** 0 已发送 / 2 已读 */
     private Integer status;
-    private Integer isRecalled;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 }

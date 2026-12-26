@@ -43,18 +43,6 @@ public class UserServiceImpl implements UserService {
             update.set(User::getNickname, nickname);
             changed = true;
         }
-        if (req.avatar() != null) {
-            update.set(User::getAvatar, req.avatar().trim());
-            changed = true;
-        }
-        if (req.campus() != null) {
-            update.set(User::getCampus, req.campus().trim());
-            changed = true;
-        }
-        if (req.college() != null) {
-            update.set(User::getCollege, req.college().trim());
-            changed = true;
-        }
         if (req.phone() != null) {
             update.set(User::getPhone, req.phone().trim());
             changed = true;

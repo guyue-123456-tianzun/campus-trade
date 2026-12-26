@@ -5,9 +5,7 @@ import com.campus.trade.common.result.Result;
 import com.campus.trade.module.order.dto.OrderCreateRequest;
 import com.campus.trade.module.order.dto.OrderDetailVO;
 import com.campus.trade.module.order.dto.OrderListVO;
-import com.campus.trade.module.order.dto.OrderLogVO;
 import com.campus.trade.module.order.dto.RefundApplyRequest;
-import com.campus.trade.module.order.dto.RefundRejectRequest;
 import com.campus.trade.module.order.dto.RefundVO;
 import com.campus.trade.module.order.dto.VerifyPickupCodeRequest;
 import com.campus.trade.module.order.service.OrderService;
@@ -23,8 +21,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @Tag(name = "订单")
 @RestController
@@ -56,13 +52,19 @@ public class OrderController {
         return Result.ok(orderService.listOrders(UserContext.getUserId(), false, status, page, size));
     }
 
+    @Operation(summary = "按商品查询当前进行中订单（仅订单参与方；卖家可据此生成/查看取货码）")
+    @GetMapping("/item/{itemId}/active")
+    public Result<OrderDetailVO> activeByItem(@PathVariable Long itemId) {
+        return Result.ok(orderService.activeByItem(itemId));
+    }
+
     @Operation(summary = "订单详情（参与方；含 allowedActions / pickupCodeReady；pickupCode 仅卖家在待交付时可见）")
     @GetMapping("/{id}")
     public Result<OrderDetailVO> detail(@PathVariable Long id) {
         return Result.ok(orderService.detail(id));
     }
 
-    @Operation(summary = "支付（余额条件扣款 + 资金托管；重复支付幂等返回成功）")
+    @Operation(summary = "支付（10→20；重复支付幂等返回成功）")
     @PostMapping("/{id}/pay")
     public Result<OrderDetailVO> pay(@PathVariable Long id) {
         return Result.ok(orderService.pay(id));
@@ -80,7 +82,7 @@ public class OrderController {
         return Result.ok(orderService.verify(id, request.code()));
     }
 
-    @Operation(summary = "买家确认收货（触发结算）")
+    @Operation(summary = "买家确认收货（30→40）")
     @PostMapping("/{id}/confirm")
     public Result<OrderDetailVO> confirm(@PathVariable Long id) {
         return Result.ok(orderService.confirm(id));
@@ -107,14 +109,8 @@ public class OrderController {
 
     @Operation(summary = "卖家拒绝退款（60 → 70 进入仲裁）")
     @PostMapping("/{id}/refund/reject")
-    public Result<Void> rejectRefund(@PathVariable Long id, @RequestBody @Valid RefundRejectRequest request) {
-        orderService.rejectRefund(id, request);
+    public Result<Void> rejectRefund(@PathVariable Long id) {
+        orderService.rejectRefund(id);
         return Result.ok();
-    }
-
-    @Operation(summary = "状态流转时间轴（参与方）")
-    @GetMapping("/{id}/logs")
-    public Result<List<OrderLogVO>> logs(@PathVariable Long id) {
-        return Result.ok(orderService.logs(id));
     }
 }

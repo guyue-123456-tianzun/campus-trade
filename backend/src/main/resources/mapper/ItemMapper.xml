@@ -6,12 +6,11 @@
       公开列表/搜索（仅 status=1 在售）。
       - keywordMode = FULLTEXT：MATCH ... AGAINST（ngram 全文索引，查询串已由 Service 做同义词扩展）
       - keywordMode = LIKE：单字/超短关键词降级
-      - sort 已由 Service 走白名单归一化（latest | price_asc | price_desc | hot | relevance）
+      - sort 已由 Service 走白名单归一化（latest | price_asc | price_desc | relevance）
     -->
     <select id="searchPage" resultType="com.campus.trade.module.item.entity.Item">
         SELECT id, seller_id, category_id, title, description, price, original_price, item_condition,
-               cover_url, status, audit_remark, off_shelf_source, view_count, fav_count, version,
-               created_at, updated_at
+               status, version
         <if test="'FULLTEXT'.equals(q.keywordMode)">
             , MATCH(title, description) AGAINST (#{q.fulltextQuery} IN NATURAL LANGUAGE MODE) AS score
         </if>
@@ -36,9 +35,8 @@
         <choose>
             <when test="'price_asc'.equals(q.sort)">ORDER BY price ASC, id DESC</when>
             <when test="'price_desc'.equals(q.sort)">ORDER BY price DESC, id DESC</when>
-            <when test="'hot'.equals(q.sort)">ORDER BY (view_count + fav_count * 3) DESC, created_at DESC, id DESC</when>
-            <when test="'relevance'.equals(q.sort)">ORDER BY score DESC, created_at DESC, id DESC</when>
-            <otherwise>ORDER BY created_at DESC, id DESC</otherwise>
+            <when test="'relevance'.equals(q.sort)">ORDER BY score DESC, id DESC</when>
+            <otherwise>ORDER BY id DESC</otherwise>
         </choose>
     </select>
 </mapper>

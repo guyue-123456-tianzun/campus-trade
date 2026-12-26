@@ -9,13 +9,10 @@ public record ChatSessionVO(
         Long id,
         Long peerId,
         String peerNickname,
-        String peerAvatar,
         Long itemId,
         String itemTitle,
-        String itemCover,
         String lastMsg,
         LocalDateTime lastTime,
-        Integer unread,
-        LocalDateTime createdAt
+        Integer unread
 ) {
 }

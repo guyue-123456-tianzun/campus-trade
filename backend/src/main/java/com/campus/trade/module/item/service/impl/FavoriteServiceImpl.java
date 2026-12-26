@@ -13,8 +13,6 @@ import com.campus.trade.module.item.mapper.FavoriteMapper;
 import com.campus.trade.module.item.mapper.ItemMapper;
 import com.campus.trade.module.item.service.FavoriteService;
 import com.campus.trade.module.item.service.ItemDetailCacheService;
-import com.campus.trade.module.recommend.entity.UserBehavior;
-import com.campus.trade.module.recommend.mapper.UserBehaviorMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -26,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 收藏（T2.7）：幂等（uk_user_item）；fav_count 联动；成功收藏记 user_behavior（type=2, weight=3）。
+ * 收藏（T2.7）：幂等（uk_user_item）；fav_count 联动。
  */
 @Service
 @RequiredArgsConstructor
@@ -34,7 +32,6 @@ public class FavoriteServiceImpl implements FavoriteService {
 
     private final FavoriteMapper favoriteMapper;
     private final ItemMapper itemMapper;
-    private final UserBehaviorMapper userBehaviorMapper;
     private final ItemDetailCacheService detailCacheService;
 
     @Override
@@ -48,24 +45,14 @@ public class FavoriteServiceImpl implements FavoriteService {
         if (status == 0 || status == 4 || status == 5) {
             throw new BizException(ErrorCode.ITEM_OFF_SHELF);
         }
-        boolean inserted = false;
         try {
             Favorite favorite = new Favorite();
             favorite.setUserId(userId);
             favorite.setItemId(itemId);
             favoriteMapper.insert(favorite);
-            inserted = true;
+            // 插入成功
         } catch (DuplicateKeyException ignored) {
-            // 幂等：已收藏直接返回成功，不重复加计数/记行为
-        }
-        if (inserted) {
-            itemMapper.increaseFavCount(itemId);
-            UserBehavior behavior = new UserBehavior();
-            behavior.setUserId(userId);
-            behavior.setItemId(itemId);
-            behavior.setType(2);
-            behavior.setWeight(3);
-            userBehaviorMapper.insert(behavior);
+            // 幂等：已收藏直接返回成功，不重复加计数
         }
         detailCacheService.evict(itemId);
     }
@@ -73,12 +60,9 @@ public class FavoriteServiceImpl implements FavoriteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void remove(Long userId, Long itemId) {
-        int deleted = favoriteMapper.delete(new LambdaQueryWrapper<Favorite>()
+        favoriteMapper.delete(new LambdaQueryWrapper<Favorite>()
                 .eq(Favorite::getUserId, userId)
                 .eq(Favorite::getItemId, itemId));
-        if (deleted > 0) {
-            itemMapper.decreaseFavCount(itemId);
-        }
         detailCacheService.evict(itemId);
     }
 

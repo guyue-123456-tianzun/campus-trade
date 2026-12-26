@@ -10,9 +10,7 @@ import com.campus.trade.module.user.dto.LoginResponse;
 import com.campus.trade.module.user.dto.RegisterRequest;
 import com.campus.trade.module.user.dto.UserVO;
 import com.campus.trade.module.user.entity.User;
-import com.campus.trade.module.user.entity.Wallet;
 import com.campus.trade.module.user.mapper.UserMapper;
-import com.campus.trade.module.user.mapper.WalletMapper;
 import com.campus.trade.module.user.service.AuthService;
 import com.campus.trade.security.AuthInterceptor;
 import com.campus.trade.security.LoginUser;
@@ -38,7 +36,6 @@ public class AuthServiceImpl implements AuthService {
     private static final Duration STATUS_TTL = Duration.ofMinutes(5);
 
     private final UserMapper userMapper;
-    private final WalletMapper walletMapper;
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final StringRedisTemplate redis;
@@ -63,11 +60,8 @@ public class AuthServiceImpl implements AuthService {
             throw new BizException(ErrorCode.SENSITIVE_WORD, "昵称包含敏感词");
         }
         user.setNickname(nickname);
-        user.setCampus(trimToNull(req.campus()));
-        user.setCollege(trimToNull(req.college()));
         user.setPhone(trimToNull(req.phone()));
-        user.setEmail(trimToNull(req.email()));
-        user.setCertStatus(0);
+        user.setCertStatus(2);
         user.setRole(0);
         user.setStatus(0);
         try {
@@ -75,12 +69,6 @@ public class AuthServiceImpl implements AuthService {
         } catch (DuplicateKeyException e) {
             throw new BizException(ErrorCode.STUDENT_NO_EXISTS);
         }
-        // 每个用户创建即拥有钱包（余额 0）
-        Wallet wallet = new Wallet();
-        wallet.setUserId(user.getId());
-        wallet.setBalance(BigDecimal.ZERO);
-        wallet.setVersion(0);
-        walletMapper.insert(wallet);
         return UserVO.from(userMapper.selectById(user.getId()));
     }
 
@@ -103,11 +91,6 @@ public class AuthServiceImpl implements AuthService {
         }
         clearLoginFailure(studentNo);
         String token = jwtUtil.generate(user.getId(), user.getRole() == null ? 0 : user.getRole(), user.getStudentNo());
-
-        User update = new User();
-        update.setId(user.getId());
-        update.setLastLoginAt(LocalDateTime.now());
-        userMapper.updateById(update);
 
         cacheUserStatus(user.getId(), user.getStatus());
         return new LoginResponse(token, UserVO.from(user));

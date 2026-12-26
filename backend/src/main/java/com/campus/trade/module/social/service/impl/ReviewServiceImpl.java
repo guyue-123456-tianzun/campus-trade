@@ -40,7 +40,6 @@ public class ReviewServiceImpl implements ReviewService {
 
     private static final int MAX_TAGS = 5;
     private static final int MAX_TAG_LEN = 20;
-    private static final int MAX_IMAGES = 9;
 
     private final ReviewMapper reviewMapper;
     private final OrderMapper orderMapper;
@@ -73,7 +72,6 @@ public class ReviewServiceImpl implements ReviewService {
         review.setTags(toJson(normalizeTags(req.tags())));
         String content = req.content() == null ? null : req.content().trim();
         review.setContent(content == null || content.isEmpty() ? null : content);
-        review.setImages(normalizeImagesJson(req.images()));
         try {
             reviewMapper.insert(review);
         } catch (DuplicateKeyException e) {
@@ -109,7 +107,7 @@ public class ReviewServiceImpl implements ReviewService {
 
     private ReviewVO toVO(Review r, String fromNickname) {
         return new ReviewVO(r.getId(), r.getOrderId(), r.getFromUserId(), fromNickname, r.getToUserId(),
-                r.getScore(), parseList(r.getTags()), r.getContent(), parseList(r.getImages()), r.getCreatedAt());
+                r.getScore(), parseList(r.getTags()), r.getContent());
     }
 
     private List<String> normalizeTags(List<String> tags) {
@@ -131,24 +129,6 @@ public class ReviewServiceImpl implements ReviewService {
             throw new BizException(ErrorCode.PARAM_INVALID, "标签最多 " + MAX_TAGS + " 个");
         }
         return clean.isEmpty() ? null : clean;
-    }
-
-    private String normalizeImagesJson(List<String> images) {
-        if (images == null || images.isEmpty()) {
-            return null;
-        }
-        if (images.size() > MAX_IMAGES) {
-            throw new BizException(ErrorCode.IMAGE_LIMIT_EXCEEDED);
-        }
-        List<String> clean = new ArrayList<>();
-        for (String raw : images) {
-            String url = raw == null ? "" : raw.trim();
-            if (url.isEmpty() || url.length() > 255 || !url.startsWith("/files/")) {
-                throw new BizException(ErrorCode.PARAM_INVALID, "图片地址不合法");
-            }
-            clean.add(url);
-        }
-        return toJson(clean);
     }
 
     private List<String> parseList(String json) {

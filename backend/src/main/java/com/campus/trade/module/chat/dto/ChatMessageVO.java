@@ -13,7 +13,6 @@ public record ChatMessageVO(
         Integer type,
         String content,
         Integer status,
-        String clientMsgId,
-        LocalDateTime createdAt
+        String clientMsgId
 ) {
 }
